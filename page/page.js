@@ -199,10 +199,10 @@ choice("theme", (v) => {
 });
 choice("mode", () => { if (!reader.hidden) run(); });
 
-/** A switch that is kept across visits. */
-function toggle(id, apply) {
+/** A switch that is kept across visits. `def` is how it stands on the first one. */
+function toggle(id, apply, def = "0") {
   const box = $(id);
-  box.checked = store.get(id, "0") === "1";
+  box.checked = store.get(id, def) === "1";
   apply(box.checked);
   box.addEventListener("change", () => { store.set(id, box.checked ? "1" : "0"); apply(box.checked); });
 }
@@ -250,7 +250,7 @@ for (const [kind, [name, hint]] of Object.entries(CUES)) {
   label.append(box, word);
   $("cue-options").append(label);
 }
-toggle("colors", syncColors);
+toggle("colors", syncColors, "1");
 
 // The settings fold away, so they don't cover the text in a narrow window. On a
 // phone they start folded.
