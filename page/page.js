@@ -12,16 +12,9 @@ const text = $("text"), reader = $("reader"), editor = $("editor"), status = $("
 
 // --- What is on the page now ---
 
-let blocks = null; // the finished blocks so far, so bolding can change without a new parse
+let blocks = null; // the finished blocks so far
 let drawing = null;
 let timedText = null; // the text that the last reading time belongs to
-
-const redraw = () => {
-  if (!blocks) return;
-  reader.classList.toggle("bold", $("bold").checked);
-  drawing = new Drawing(reader, $("bold").checked ? Number($("strength").value) : 0);
-  drawing.add(blocks);
-};
 
 /** The line under the text: a message, perhaps with a bar or a button. */
 function say(message, { error = false, done, total, retry } = {}) {
@@ -92,7 +85,7 @@ const receive = {
     const first = !blocks;
     if (first) {
       blocks = []; // the old page stays in view until here
-      redraw();
+      drawing = new Drawing(reader);
     }
     for (const b of part.blocks) blocks.push(b);
     drawing.add(part.blocks);
@@ -160,17 +153,7 @@ const controls = {
   width: { def: narrow ? 36 : 48, apply: () => {} },
   step: { def: narrow ? 1 : 1.6, apply: (v) => root.style.setProperty("--step", v + "em") },
   size: { def: 19, apply: (v) => root.style.setProperty("--size", v + "px") },
-  strength: { def: 0.45, apply: redraw },
-  weight: { def: 2, apply: (v) => setWeight(Number(v)) },
 };
-
-// Weight 1 is a light faux-semibold on regular type; 2 is the font's own
-// bold; 3 to 5 thicken it with a stroke, which works in any font.
-function setWeight(level) {
-  const [weight, stroke] = [[400, 0.022], [700, 0], [700, 0.016], [700, 0.032], [700, 0.05]][level - 1];
-  root.style.setProperty("--bold-weight", weight);
-  root.style.setProperty("--bold-stroke", stroke + "em");
-}
 
 for (const [name, c] of Object.entries(controls)) {
   const input = $(name), out = $(name + "-out");
@@ -206,7 +189,6 @@ function toggle(id, apply, def = "0") {
   apply(box.checked);
   box.addEventListener("change", () => { store.set(id, box.checked ? "1" : "0"); apply(box.checked); });
 }
-toggle("bold", (on) => { $("bold-options").hidden = !on; redraw(); });
 toggle("guides", (on) => reader.classList.toggle("guides", on));
 
 function syncTimer() {

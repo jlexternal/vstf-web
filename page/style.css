@@ -1,8 +1,8 @@
 /* The reading page. The same as that of the local version of vstf, without its
-   comparison of two layouts. */
+   bold word starts and its comparison of two layouts. */
 :root {
   --size: 19px; --step: 1.6em;
-  --bold-weight: 700; --bold-stroke: 0em; --image-dim: 1;
+  --image-dim: 1;
   --image-backing: transparent; /* shows only through transparent images */
 }
 /* Themes. Auto follows the system: Light, or Dark at night. */
@@ -98,10 +98,6 @@ figcaption { font: 14px/1.4 -apple-system, system-ui, sans-serif; color: var(--m
 @media (max-width: 40rem) {
   .line { padding-left: calc(var(--level) * var(--step) + 2.5em); text-indent: -2.5em; }
 }
-#reader b { font-weight: var(--bold-weight);
-            -webkit-text-stroke: var(--bold-stroke) currentColor; }
-#reader.bold { color: color-mix(in srgb, var(--fg) 78%, var(--bg)); }
-#reader.bold b { color: var(--cue, var(--fg)); }
 /* Transcripts. Each speaker has a colour, but is always named as well, and
    the name stays in view while a long turn scrolls past. */
 :root { --who-l: .48; --who-c: .13; }

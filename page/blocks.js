@@ -2,49 +2,19 @@
 
 import { store } from "./store.js";
 
-// Bold the first part of each word. Same rule as fixation() in render.py.
-const WORD = /\p{L}+(?:['’]\p{L}+)*/gu;
-function fixation(n, share) {
-  if (n <= 1) return n;
-  return Math.min(n - 1, Math.max(1, Math.floor(n * share + 0.5)));
-}
-// A line comes as runs, [text, ...cues]. Words are found across the whole
-// line, because a run can end inside one ("did" + "n't").
-function fillLine(el, runs, share) {
-  const starts = []; // [from, to] of each bold word start
-  if (share) {
-    for (const m of runs.map((r) => r[0]).join("").matchAll(WORD))
-      starts.push([m.index, m.index + fixation(m[0].length, share)]);
-  }
-  let at = 0, next = 0;
+// A line comes as runs, [text, ...cues].
+function fillLine(el, runs) {
   for (const [t, ...cues] of runs) {
-    const end = at + t.length;
-    let into = el;
-    if (cues.length) {
-      into = document.createElement("span");
-      // "quote" is already the class of a quoted paragraph.
-      into.className = "cue " + cues.map((c) => (c === "quote" ? "quote-mark" : c)).join(" ");
-      el.append(into);
-    }
-    let from = at;
-    while (next < starts.length && starts[next][0] < end) {
-      const [a, b] = [Math.max(starts[next][0], at), Math.min(starts[next][1], end)];
-      if (a < b) {
-        into.append(t.slice(from - at, a - at));
-        const strong = document.createElement("b");
-        strong.textContent = t.slice(a - at, b - at);
-        into.append(strong);
-        from = b;
-      }
-      if (starts[next][1] > end) break; // the rest is in the next run
-      next += 1;
-    }
-    into.append(t.slice(from - at));
-    at = end;
+    if (!cues.length) { el.append(t); continue; }
+    const span = document.createElement("span");
+    // "quote" is already the class of a quoted paragraph.
+    span.className = "cue " + cues.map((c) => (c === "quote" ? "quote-mark" : c)).join(" ");
+    span.append(t);
+    el.append(span);
   }
 }
 
-function linesEl(sentences, share) {
+function linesEl(sentences) {
   const wrap = document.createElement("div");
   for (const lines of sentences) {
     const s = document.createElement("div");
@@ -53,7 +23,7 @@ function linesEl(sentences, share) {
       const l = document.createElement("div");
       l.className = "line";
       l.style.setProperty("--level", level);
-      fillLine(l, runs, share);
+      fillLine(l, runs);
       s.append(l);
     }
     wrap.append(s);
@@ -98,7 +68,7 @@ function invertOnClick(img, src) {
   });
 }
 
-function blockEl(b, share) {
+function blockEl(b) {
   if (b.kind === "h") {
     const h = document.createElement("h" + Math.min(6, Math.max(1, b.level)));
     h.textContent = b.text;
@@ -136,7 +106,7 @@ function blockEl(b, share) {
     m.textContent = b.marker;
     d.append(m);
   }
-  d.append(linesEl(b.sentences, share));
+  d.append(linesEl(b.sentences));
   return d;
 }
 
@@ -146,10 +116,8 @@ const HUES = [250, 45, 155, 325, 95, 200, 15, 285];
  * stand together under the name, also when the same person goes on in a new turn.
  * Colours go by first appearance. */
 export class Drawing {
-  /** @param share how much of each word is bold, or 0 */
-  constructor(into, share) {
+  constructor(into) {
     this.into = into;
-    this.share = share;
     this.hues = new Map();
     this.box = null; // of the current speaker
     this.turn = 0;
@@ -160,7 +128,7 @@ export class Drawing {
   add(blocks) {
     const out = document.createDocumentFragment();
     for (const b of blocks) {
-      const el = blockEl(b, this.share);
+      const el = blockEl(b);
       if (!b.turn) { out.append(el); continue; }
       const { box } = this;
       if (!box || b.speaker !== this.speaker || (b.turn !== this.turn && b.speaker === "New speaker")) {

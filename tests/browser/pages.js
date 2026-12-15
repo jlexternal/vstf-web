@@ -1,7 +1,7 @@
 // Puts the same texts into this page and into the page of the Python version (see
 // tools/page_server.py), and compares what the two draw: the elements, and the place
 // of every line. Also what they make of pasted web pages. Settings go in the address,
-// such as ?bold=1&colors=1&size=24.
+// such as ?colors=1&size=24.
 
 const $ = (id) => document.getElementById(id);
 const frames = ["python", "ours"].map($);
@@ -18,6 +18,9 @@ const json = async (path) => (await fetch(path)).json();
 async function cascade(frame, text, { width, mode }) {
   const d = frame.contentDocument;
   const el = (id) => d.getElementById(id);
+  // The settings of the two are not equally high, so one may need a scroll bar, which
+  // takes some of the width, where the other doesn't.
+  d.documentElement.style.overflowY = "scroll";
   if (el("editor").hidden) el("toggle").click();
   el("width").value = width;
   el("mode").value = mode;
