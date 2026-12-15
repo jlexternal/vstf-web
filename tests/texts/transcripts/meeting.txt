@@ -1,0 +1,24 @@
+Present: Marta, Piet, Ana
+Agenda: the roof, the heating, the summer party
+
+# The roof
+
+Marta: We have three offers:
+- one from a firm in the next town, which is cheap
+- one from Ana's cousin
+2) and one that arrived too late
+
+Piet: Here are the numbers.
+
+| Firm | Price |
+|------|------:|
+| North | 1,200 |
+| Cousin | 900 |
+Table: What each firm asks
+
+Marta: I would take the second one. [See the offer](https://example.com/offer)
+Piet: So would I.
+Marta: > "Cheap roofs leak," my father said.
+> He was a roofer.
+Piet: ![The roof](https://example.com/roof.jpg "After the storm")
+Ana: Then it is decided.

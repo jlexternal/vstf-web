@@ -1,0 +1,9 @@
+Subject to clause 4.2, the Supplier shall deliver the Goods to the place named in the Order, or to any other place that the parties agree in writing, at any time after the Supplier tells the Customer that the Goods are ready; provided that delivery shall not take place on a public holiday unless the Customer has consented to it.
+
+No failure or delay by a party to exercise any right or remedy provided under this agreement or by law shall constitute a waiver of that or any other right or remedy, nor shall it prevent or restrict the further exercise of that or any other right or remedy.
+
+A method for displaying text, comprising: receiving, by a processor, a sentence; determining, for each word of the sentence, the word on which it depends; and arranging the words on a plurality of lines such that each line contains a phrase and is indented by an amount that corresponds to the depth of that phrase.
+
+The apparatus of claim 1, wherein the lever (12) is pivotally mounted on the housing (10) and is biased by a spring (14) towards the position in which the latch (16), which is formed of a resilient material, engages the recess.
+
+Any person who, without lawful authority or reasonable excuse, the proof of which lies on that person, removes, defaces or obstructs a notice displayed under section 12(3)(b) is guilty of an offence and is liable to a fine not exceeding £500.

@@ -1,0 +1,10 @@
+marta: did you lock the door
+piet: i thought that you did
+marta: well, i did not
+
+piet:
+then somebody else has the key
+host(s): nobody
+edit: i found the key
+key: it was in my coat
+marta: typical

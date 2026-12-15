@@ -1,0 +1,9 @@
+The agent left a mark on the case, and X marked the spot. The person whose name is on the date line has no norm, no root and no head.
+
+Mark Case, the agent, saw Agent Mark near the dep, the det, the ROOT and the pos. An attr is not an aux, and cc is not conj.
+
+PERSON, ORG, GPE, LOC, PRODUCT, EVENT, LANGUAGE, DATE, TIME, PERCENT, MONEY, QUANTITY, ORDINAL and CARDINAL are labels; NOUN, VERB, ADJ, ADV, NUM, PUNCT, SYM, X and SPACE are others.
+
+A prep cook will prep the dative meta parataxis. Her lemma was lower than its shape, its prefix and its suffix; the ID, the LEMMA, the LENGTH, the CLUSTER and the LANG were not.
+
+Colour, color, behaviour, behavior, organise, organize, cos, dunno, coulda, cuz, thru, nite, ok, OK, okay, 'cause, em, nuff, doin', goin', nothin'.

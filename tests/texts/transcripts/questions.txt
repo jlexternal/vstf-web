@@ -1,0 +1,7 @@
+Q: What does the machine do?
+A: It sorts apples by size, and it drops the bad ones.
+Q. Does it work?
+Q: Does it work at night?
+A: Only if somebody has cleaned the belt. Otherwise it stops.
+Q: Who cleans it?
+A: I do.

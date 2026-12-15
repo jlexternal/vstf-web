@@ -1,0 +1,5 @@
+Marta Olsen: This file has Windows line ends.
+Piet Vos: It does, and avertical tab, which also ends a line.
+
+Marta Olsen: A no-break space stays in its word.
+Piet Vos: Enough.

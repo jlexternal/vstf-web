@@ -1,0 +1,15 @@
+We examined whether the layout of a sentence on the page affects how quickly it is read. Forty-eight participants (27 women, 21 men; mean age = 23.4 years, SD = 3.1) read 120 sentences, half of which were broken at phrase boundaries and half of which were broken at arbitrary points.
+
+Reading times were shorter in the phrase condition than in the control condition, t(47) = 3.92, p < .001, d = 0.57, and the effect was larger for sentences that contained an embedded clause. Accuracy did not differ between conditions (94% vs. 93%).
+
+Although earlier studies (e.g., Harwood & Lee, 1998; Brandt et al., 2007) reported a similar advantage, they did not control for line length, which is known to influence the number of regressive eye movements. The present results suggest that the benefit is not merely a consequence of shorter lines.
+
+It has been argued that readers build a syntactic representation incrementally, revising it only when the incoming words force them to do so. On this view, a line break that coincides with a constituent boundary provides a cue that would otherwise have to be inferred; a break that falls inside a constituent is, at best, uninformative and, at worst, misleading.
+
+Let G be a finite group and let H be a subgroup of G. If the index of H in G is 2, then H is normal in G. To see this, note that there are exactly two left cosets and exactly two right cosets, and that in each case one of them is H itself.
+
+The enzyme, which was first isolated from soil bacteria in 1962, catalyses the hydrolysis of the ester bond at temperatures between 4 and 60 °C. Its activity falls sharply below pH 5.5, however, and is lost entirely when calcium ions (Ca2+) are removed from the buffer.
+
+What distinguishes the second group of manuscripts from the first is neither their date nor their place of origin but the manner in which the scribes treated abbreviations: where the earlier copyists expanded them silently, the later ones marked each expansion with a small stroke above the line.
+
+In sum, the model accounts for 61% of the variance in the observed scores (R² = .61), outperforms both baselines, and requires only three free parameters. Its main limitation is that it assumes that the errors are independent, an assumption that is unlikely to hold for data collected from the same schools in consecutive years.

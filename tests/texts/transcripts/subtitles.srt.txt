@@ -1,0 +1,24 @@
+1
+00:00:01,000 --> 00:00:04,000
+The museum opened in 1950, and
+it has never closed on a Monday.
+
+2
+00:00:04,500 --> 00:00:06,000
+>> Why not?
+
+3
+00:00:06,000 --> 00:00:09,000
+>> Because the keeper, who lives upstairs,
+
+4
+00:00:09,000 --> 00:00:12,000
+does not like the quiet.
+
+5
+00:00:12,000 --> 00:00:14,000
+>> PIET: Nor do I. >> MARTA: We know.
+
+6
+00:00:15,000 --> 00:00:16,000
+PIET: Good.

@@ -1,0 +1,30 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tests",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8770",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 8770
+    },
+    {
+      "name": "pages",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "tools",
+        "python",
+        "tools/page_server.py",
+        "8771"
+      ],
+      "port": 8771
+    }
+  ]
+}

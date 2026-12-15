@@ -1,0 +1,7 @@
+Hull: the body of a ship, without its masts and sails.
+
+Keel: the long beam along the bottom, on which the rest is built.
+
+Bow: the front end.
+
+Note: sailors say "fore" and "aft", not "front" and "back".

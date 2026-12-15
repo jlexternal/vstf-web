@@ -1,0 +1,13 @@
+Visit https://www.example.com/path/to/page?id=123&lang=en#top or write to first.last+news@example.co.uk before Friday.
+
+The site example.com is down, but www.example.org, http://localhost:8080/ and ftp://files.example.net/a_b-c.txt still work.
+
+(See https://example.com/a_(b)_c.) It's on GitHub.com/someone/some-repo, branch v1.2.3-beta, file src/main.py.
+
+Her handle is @some_one; the tag is #OpenAccess2024; the address is 192.0.2.10:443, or "http://192.0.2.10/".
+
+Run `python -m http.server 8000 --bind 127.0.0.1`, then open the link (http://127.0.0.1:8000), and press Ctrl+C to stop it.
+
+doi:10.1000/182, arXiv:2101.00001v2, ISBN 978-3-16-148410-0, RFC2616, C:\Temp\file.txt, ~/notes.md, /etc/hosts
+
+Mail bob@example.com,alice@example.com;carol@example.com. See example.com/x,example.com/y. End.of.sentence.Next one.No space.

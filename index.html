@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing but this site can be reached, except for the images of an article. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src http: https: data:; base-uri 'none'; form-action 'none'">
+<title>Cascade</title>
+<link rel="icon" href="data:,">
+<script src="page/theme.js"></script>
+<link rel="stylesheet" href="page/style.css">
+<script type="module" src="page/page.js"></script>
+</head>
+<body>
+<header>
+  <h1>Cascade</h1>
+  <button id="settings" class="quiet" aria-controls="controls">Settings</button>
+  <button id="toggle" disabled>Cascade</button>
+  <div id="controls" hidden>
+  <label title="A transcript shows who is speaking. Auto tells by the form of the text">Mode
+    <select id="mode">
+      <option value="auto">Auto</option>
+      <option value="article">Article</option>
+      <option value="transcript">Transcript</option>
+    </select>
+  </label>
+  <label id="timer-label" title="Measures your words per minute: scroll past the first line to start, and past the last to stop"><input id="timer" type="checkbox"> Reading timer</label>
+  <label>Line <input id="width" type="range" min="24" max="90" step="2"><output id="width-out"></output></label>
+  <label>Indent <input id="step" type="range" min="0.6" max="3" step="0.2"><output id="step-out"></output></label>
+  <label>Size <input id="size" type="range" min="14" max="28" step="1"><output id="size-out"></output></label>
+  <label><input id="bold" type="checkbox"> Bold starts</label>
+  <span id="bold-options" class="group">
+    <label title="How much of each word is bold">Length <input id="strength" type="range" min="0.2" max="0.7" step="0.05"><output id="strength-out"></output></label>
+    <label title="How heavy the bold is">Weight <input id="weight" type="range" min="1" max="5" step="1"><output id="weight-out"></output></label>
+  </span>
+  <label title="Faint vertical lines that mark each indent level"><input id="guides" type="checkbox"> Indent lines</label>
+  <label title="Colour the few words that change how a sentence reads"><input id="colors" type="checkbox"> Word colours</label>
+  <span id="cue-options" class="group"></span>
+  <label>Theme
+    <select id="theme">
+      <option value="auto">Auto</option>
+      <option value="light">Light</option>
+      <option value="dim">Dim</option>
+      <option value="dark">Dark</option>
+      <option value="black">Black</option>
+    </select>
+  </label>
+  </div>
+</header>
+<output id="clock" aria-live="off" hidden></output>
+<main>
+  <section id="editor">
+    <textarea id="text" aria-label="Text to cascade" placeholder="Paste text, or a whole article from your browser's reader mode: images, captions, headings, lists, quotes and tables are kept. Blank lines separate paragraphs." autofocus></textarea>
+    <p class="hint keys">⌘/Ctrl + Enter to cascade. Esc to come back and edit.</p>
+  </section>
+  <div id="gate-start" class="gate" hidden>
+    <div><p><strong>Scroll down to start the timer</strong></p>
+    <p id="gate-words"></p><p id="gate-last"></p></div>
+    <div id="start-line" class="gate-line"></div>
+  </div>
+  <section id="reader" hidden></section>
+  <div id="gate-end" class="gate" hidden>
+    <div id="end-line" class="gate-line"></div>
+    <div class="gate-text" aria-live="polite"><strong id="result"></strong><p id="result-detail"></p></div>
+  </div>
+  <!-- The page's script takes this text away when it starts. -->
+  <p id="status" class="status starting" role="status">If this line stays, the page could not start. It needs a recent browser, and to be opened from a website rather than as a file.</p>
+  <p id="about" class="hint">Your text stays in this browser: all the work is done here. Images of an article come from their own sites. <a href="NOTICES.txt">Licences</a></p>
+</main>
+<noscript><p>This page needs JavaScript.</p></noscript>
+</body>
+</html>
