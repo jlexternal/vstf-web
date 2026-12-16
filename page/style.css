@@ -143,6 +143,9 @@ div.when { margin-bottom: .5em; }
 #reader[data-cues~=aside] .aside { --cue: var(--c-aside); font-style: italic; }
 #reader[data-cues~=negation] .negation { --cue: var(--c-negation);
   text-decoration: underline 1px; text-underline-offset: .2em; }
+/* Links keep the colour of their words, which may say something else. */
+#reader a { color: inherit; text-decoration: underline 1px var(--accent); text-underline-offset: .2em; }
+#reader a:hover { text-decoration-thickness: 2px; }
 #reader.guides .line {
   background: repeating-linear-gradient(to right, var(--guide) 0 1px, transparent 1px var(--step))
               no-repeat 0 0 / calc(var(--level) * var(--step)) 100%; }

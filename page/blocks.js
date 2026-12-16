@@ -2,9 +2,35 @@
 
 import { store } from "./store.js";
 
-// A line comes as runs, [text, ...cues].
-function fillLine(el, runs) {
-  for (const [t, ...cues] of runs) {
+// A link opens in a new tab, so the text stays where it is.
+function linkEl(href) {
+  const a = document.createElement("a");
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noreferrer";
+  return a;
+}
+// Text that comes as parts, [text, address or ""].
+function fillParts(el, parts) {
+  for (const [t, href] of parts) {
+    if (!href) { el.append(t); continue; }
+    const a = linkEl(href);
+    a.append(t);
+    el.append(a);
+  }
+}
+
+// A line comes as runs, [text, ...cues], and `hrefs` has the address of each run if
+// the line has links.
+function fillLine(line, runs, hrefs = []) {
+  let el = line, open = "";
+  for (const [k, [t, ...cues]] of runs.entries()) {
+    const href = hrefs[k] ?? "";
+    if (href !== open) { // one link for all its runs
+      open = href;
+      el = href ? linkEl(href) : line;
+      if (href) line.append(el);
+    }
     if (!cues.length) { el.append(t); continue; }
     const span = document.createElement("span");
     // "quote" is already the class of a quoted paragraph.
@@ -19,11 +45,11 @@ function linesEl(sentences) {
   for (const lines of sentences) {
     const s = document.createElement("div");
     s.className = "sentence";
-    for (const { runs, level } of lines) {
+    for (const { runs, hrefs, level } of lines) {
       const l = document.createElement("div");
       l.className = "line";
       l.style.setProperty("--level", level);
-      fillLine(l, runs);
+      fillLine(l, runs, hrefs);
       s.append(l);
     }
     wrap.append(s);
@@ -31,26 +57,29 @@ function linesEl(sentences) {
   return wrap;
 }
 
-function tableEl({ header, rows, align, caption }) {
+function tableEl({ header, rows, align, caption, linked = [] }) {
   const box = document.createElement("div"), table = document.createElement("table");
   box.className = "table";
   box.tabIndex = 0; // so a wide table can be scrolled from the keyboard
   box.setAttribute("role", "region");
   box.setAttribute("aria-label", caption || "Table");
   if (caption) table.createCaption().textContent = caption;
+  const parts = new Map(linked.map((c) => [c.row + " " + c.column, c.parts]));
+  let row = 0; // the header counts as one
   const add = (part, cells, tag) => {
     const tr = part.insertRow();
     cells.forEach((text, k) => {
       const cell = document.createElement(tag);
       if (tag === "th") cell.scope = "col";
-      cell.textContent = text;
+      fillParts(cell, parts.get(row + " " + k) ?? [[text, ""]]);
       cell.style.textAlign = align[k];
       tr.append(cell);
     });
+    row += 1;
   };
   if (header.length) add(table.createTHead(), header, "th");
   const body = table.createTBody();
-  for (const row of rows) add(body, row, "td");
+  for (const cells of rows) add(body, cells, "td");
   box.append(table);
   return box;
 }
@@ -71,7 +100,7 @@ function invertOnClick(img, src) {
 function blockEl(b) {
   if (b.kind === "h") {
     const h = document.createElement("h" + Math.min(6, Math.max(1, b.level)));
-    h.textContent = b.text;
+    fillParts(h, b.parts ?? [[b.text, ""]]);
     return h;
   }
   if (b.kind === "img") {

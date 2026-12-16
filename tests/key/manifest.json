@@ -223,12 +223,12 @@
    "scores_sha256": "f0010ba714fcaeadbe3a5a5e6522a2e8065d2b780e17463a1c576015987a4a46"
   },
   "documents": {
-   "texts": 13,
-   "words": 147,
-   "sentences": 19,
-   "moves": 303,
+   "texts": 16,
+   "words": 216,
+   "sentences": 22,
+   "moves": 445,
    "forced_starts": 0,
-   "scores_sha256": "32ffbc3cf34a70ae2d6348ade32a5751ebc51230a1aa3fe9258cc4e165d55e05"
+   "scores_sha256": "cae9aaf8e5ba2235129ff7824bce8d91487fadb36e3777c3e0868a47cd12ba90"
   },
   "lists": {
    "texts": 13,

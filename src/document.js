@@ -15,13 +15,15 @@
 //     |---|-------|
 //     | 1 | 2     |
 //
-// Only the text of paragraphs, list items and quotations is cascaded. Inline
-// formatting (links, emphasis) is not kept.
+// Only the text of paragraphs, list items and quotations is cascaded. Links,
+// [label](address), are set aside first and put back at the end (see links.js).
+// Other formatting inside the text, such as emphasis, is not kept.
 //
 // A transcript is first split into turns (see transcript.js); each turn is then
 // read in the same way, and its blocks carry the speaker.
 
 import { splitLines } from "./characters.js";
+import { Links } from "./links.js";
 import { Tables } from "./table.js";
 import { Transcripts } from "./transcript.js";
 
@@ -31,6 +33,7 @@ const MODES = ["auto", "article", "transcript"];
 export class Documents {
   constructor(characters) {
     this.characters = characters;
+    this.links = new Links(characters);
     this.tables = new Tables(characters);
     this.transcripts = new Transcripts(characters);
     const p = (source, options) => characters.pattern(source, options);
@@ -38,18 +41,15 @@ export class Documents {
     this.image = p(String.raw`^!\[([^\]]*)\]\(\s*(\S+?)(?:\s+"([^"]*)")?\s*\)$`);
     this.item = p(String.raw`^\s*([\-*•]|\d{1,3}[.)])\s+(.*)$`);
     this.quote = p(String.raw`^>\s?(.*)$`);
-    // [label](address), where the address may hold one pair of brackets.
-    this.link = p(
-      String.raw`(?<!!)\[([^\[\]]+)\]\((?:https?:|mailto:|\/|#)(?:[^\s()]|\([^\s()]*\))*\)`,
-      { flags: "g" },
-    );
     this.web = p(String.raw`^https?:\/\/`, { anyCase: true });
   }
 
   /** "article" or "transcript". */
   chooseMode(text, mode = "auto") {
     if (!MODES.includes(mode)) throw new RangeError(`unknown mode: ${mode}`);
-    if (mode === "auto") return this.transcripts.is(text) ? "transcript" : "article";
+    if (mode === "auto") {
+      return this.transcripts.is(this.links.takeOut(text).text) ? "transcript" : "article";
+    }
     return mode;
   }
 
@@ -58,10 +58,36 @@ export class Documents {
    *   its marker, "•" or "3."), "h" has `level` and `text`, "img" has `src` (empty
    *   if it was not http(s)), `alt` and `caption`, "table" has `table`. In a
    *   transcript, each also has `turn` (from 1; 0 before the first), `speaker`,
-   *   and `time` (when the turn starts, if the transcript says).
+   *   and `time` (when the turn starts, if the transcript says). With links in the
+   *   text, text blocks and "h" have `links`, and "table" has `cellLinks`: {row,
+   *   column, links}, where the header counts as a row.
    */
   read(text, mode = "article") {
-    if (this.chooseMode(text, mode) === "article") return this.blocks(text);
+    mode = this.chooseMode(text, mode);
+    const source = this.links.takeOut(text);
+    const blocks = mode === "article" ? this.blocks(source.text) : this.turns(source.text);
+    if (source.links.length) this.putLinks(blocks, source);
+    return blocks;
+  }
+
+  putLinks(blocks, source) {
+    for (const block of blocks) {
+      if (block.kind !== "table") {
+        if (block.kind !== "img") block.links = source.within(block.text);
+        continue;
+      }
+      const { header, rows } = block.table;
+      block.cellLinks = [];
+      [...(header.length ? [header] : []), ...rows].forEach((cells, row) =>
+        cells.forEach((cell, column) => {
+          const links = source.within(cell);
+          if (links.length) block.cellLinks.push({ row, column, links });
+        }),
+      );
+    }
+  }
+
+  turns(text) {
     const out = [];
     let turn = 0;
     for (const { speaker, time, text: said } of this.transcripts.split(text)) {
@@ -80,7 +106,7 @@ export class Documents {
       open = CASCADED.has(block.kind) ? block : null;
     };
 
-    const lines = splitLines(text).map((raw) => raw.replace(this.link, "$1"));
+    const lines = splitLines(text);
     for (let at = 0; at < lines.length; ) {
       const found = this.tables.read(lines, at);
       if (found) {

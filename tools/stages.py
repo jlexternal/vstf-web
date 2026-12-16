@@ -44,7 +44,7 @@ def page(text: str, width: int = 48, mode: str = "auto") -> dict:
     for b in blocks:
         if "rows" in b and b["kind"] != "table":
             b["sentences"] = [
-                [{"level": ln["level"], "runs": ln["runs"]} for ln in sentence]
+                [{k: v for k, v in ln.items() if k != "changed"} for ln in sentence]
                 for row in b.pop("rows")
                 for sentence in row["new"]
             ]

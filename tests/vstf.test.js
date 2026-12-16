@@ -219,6 +219,46 @@ continued here.
   });
 });
 
+describe("links", () => {
+  const shown = (parts) => parts.filter((part) => part[1]);
+  const { links } = documents;
+
+  test("taken out and found again", () => {
+    const source = links.takeOut("> See [the  report](https://a.org/x_(y)), [p. 2](#two).");
+    assert.equal(source.text, "> See the  report, p. 2.");
+    const text = "See the report, p. 2.";
+    assert.deepEqual(links.cut(text, source.within(text))[0], [
+      ["See ", ""], ["the report", "https://a.org/x_(y)"], [", p. 2.", ""],
+    ]);
+  });
+
+  test("lost text moves the link", () => {
+    const source = links.takeOut("One (a) two 😀 [three](https://a.org) four");
+    const lines = "One two 😀 three four";
+    const found = links.follow(source.within(source.text), source.text, lines);
+    assert.deepEqual(shown(links.cut(lines, found)[0]), [["three", "https://a.org"]]);
+  });
+
+  test("the layout is the same without links", () => {
+    const text = "He wasn't sure that the campaign by the health workers had ended it.";
+    const marked = text.replace("n't sure that the campaign by the", "[$&](https://a.org)");
+    const [a] = vstf.read({ text }).blocks;
+    const [b] = vstf.read({ text: marked }).blocks;
+    const plain = ({ sentences }) =>
+      sentences.map((s) => s.map((ln) => [ln.level, ln.runs.map((r) => r[0]).join("")]));
+    assert.deepEqual(plain(a), plain(b));
+    assert.ok(b.sentences.flat().filter((ln) => ln.hrefs).length > 1);
+    assert.ok(a.sentences.flat().every((ln) => !ln.hrefs));
+  });
+
+  test("speakers with links", () => {
+    const text = "[Ana](https://a.org): Hi, [look](https://b.org).\nBo: No.\nAna: Yes.\nBo: Fine.";
+    const blocks = documents.read(text, "auto");
+    assert.deepEqual(blocks.map((b) => b.speaker), ["Ana", "Bo", "Ana", "Bo"]);
+    assert.deepEqual(blocks.flatMap((b) => b.links.map((k) => k.href)), ["https://b.org"]);
+  });
+});
+
 describe("word colours", () => {
   /** The marked stretches, by kind. */
   const cues = (text) => {

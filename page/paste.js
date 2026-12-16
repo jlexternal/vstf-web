@@ -1,9 +1,11 @@
 // Pasting a web page: keeps its structure as light Markdown in the editor, in the
 // format that src/document.js reads: "# heading", "![alt](src \"caption\")",
-// "- item", "1. item", "> quote", and Markdown tables (see src/table.js).
+// "- item", "1. item", "> quote", "[link](address)", and Markdown tables (see
+// src/table.js).
 
 const STRUCTURE = "p,h1,h2,h3,h4,h5,h6,li,img,figure,blockquote,table";
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG", "BUTTON", "NAV", "FORM"]);
+const LINKS = "a[href^='http:' i],a[href^='https:' i],a[href^='mailto:' i]";
 const BLOCKS = new Set(["P", "DIV", "SECTION", "ARTICLE", "MAIN", "HEADER", "FOOTER", "ASIDE",
   "UL", "OL", "DL", "DT", "DD", "PRE", "TABLE", "THEAD", "TBODY", "TR", "TD", "TH", "HR", "FIGCAPTION"]);
 
@@ -23,6 +25,23 @@ function imageLine(img, caption) {
   return `![${alt}](${src || "about:blank"}${cap})`;
 }
 
+// Where a link leads, or "" if that means nothing outside its own page.
+function address(a) {
+  if (!a?.matches(LINKS)) return "";
+  let href;
+  try { href = new URL(a.getAttribute("href")).href; } catch { return ""; }
+  return href.replace(/[\s()|]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+}
+
+// [label](address). `before` is the text in front of it: after a "!", it would
+// read as an image. Nor can a label hold half a pair of brackets.
+function linked(label, href, before = "") {
+  const words = label.trim();
+  if (!href || !words || before.endsWith("!") || /[\[\]]/.test(words.replace(/\[[^\[\]]*\]/g, ""))) return label;
+  const at = label.indexOf(words);
+  return label.slice(0, at) + `[${words}](${href})` + label.slice(at + words.length);
+}
+
 // Raised numbers as characters, so that 10<sup>5</sup> doesn't become 105.
 // Others ("10<sup>th</sup>", "[1]") read the same flat, and stay as they are.
 const RAISED = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸",
@@ -33,13 +52,17 @@ function raised(sup) {
 }
 
 // Text of a cell, with a space wherever the page shows a new line.
-function cellText(node) {
+function cellText(node, links = false) {
   if (node.nodeType === Node.TEXT_NODE) return node.data;
   if (node.nodeType !== Node.ELEMENT_NODE || SKIP.has(node.tagName.toUpperCase())) return "";
   if (node.tagName === "BR") return " ";
   if (node.tagName === "IMG") return " " + (node.getAttribute("alt") || "") + " ";
-  if (node.tagName === "SUP" && raised(node)) return raised(node);
-  const inner = [...node.childNodes].map(cellText).join("");
+  if (node.tagName === "SUP" && raised(node)) return linked(raised(node), links && address(node.querySelector("a")));
+  let inner = "";
+  for (const k of node.childNodes) {
+    const t = cellText(k, links);
+    inner += k.tagName === "A" && links ? linked(t, address(k), inner) : t;
+  }
   return BLOCKS.has(node.tagName) || node.tagName === "LI" ? ` ${inner} ` : inner;
 }
 
@@ -49,24 +72,26 @@ const LONG_CELL = 600;
 function tableLines(table) {
   if (table.querySelector("table,h1,h2,h3,h4,h5,h6,blockquote,figure")) return null;
   if (/^(presentation|none)$/.test(table.getAttribute("role") || "")) return null;
-  const grid = [...table.rows].map(() => []), isHead = grid.map(() => []);
+  const grid = [...table.rows].map(() => []), isHead = grid.map(() => []), shown = grid.map(() => []);
   [...table.rows].forEach((tr, y) => {
     let x = 0;
     for (const cell of tr.cells) {
       while (grid[y][x] !== undefined) x += 1;
       const down = Math.min(cell.rowSpan || grid.length, grid.length - y);
       const across = Math.min(cell.colSpan, 100);
-      const value = cellText(cell).replace(/\s+/g, " ").trim();
+      const [value, withLinks] = [false, true].map((l) => cellText(cell, l).replace(/\s+/g, " ").trim());
       // A merged cell: its text once, then blanks.
       for (let i = 0; i < down; i++) for (let j = 0; j < across; j++) {
         grid[y + i][x + j] = i || j ? "" : value;
+        shown[y + i][x + j] = i || j ? "" : withLinks;
         isHead[y + i][x + j] = cell.tagName === "TH";
       }
       x += across;
     }
   });
   const width = Math.max(0, ...grid.map((r) => r.length));
-  let rows = grid.map((r, y) => ({ cells: Array.from({ length: width }, (_, k) => r[k] ?? ""), head: isHead[y] }));
+  const full = (r) => Array.from({ length: width }, (_, k) => r[k] ?? "");
+  let rows = grid.map((r, y) => ({ cells: full(r), shown: full(shown[y]), head: isHead[y] }));
   rows = rows.filter((r) => r.cells.some(Boolean));
   if (rows.length < 2 || width < 2) return null;
   if (rows.some((r) => r.cells.some((c) => c.length > LONG_CELL))) return null;
@@ -76,8 +101,8 @@ function tableLines(table) {
   const anyHead = rows.some((r) => r.head.some(Boolean));
   const hasHeader = marked || (!anyHead && !first.cells.some((c) => /^[-+(]?\s?[$€£¥₹]?\s?\d[\d,.\s]*%?\)?$/.test(c)));
   const line = (cells) => "| " + cells.map((c) => c.replace(/\|/g, "\\|")).join(" | ") + " |";
-  const out = [line(hasHeader ? first.cells : first.cells.map(() => "")), "|" + " --- |".repeat(width)];
-  for (const r of hasHeader ? rows.slice(1) : rows) out.push(line(r.cells));
+  const out = [line(hasHeader ? first.shown : first.cells.map(() => "")), "|" + " --- |".repeat(width)];
+  for (const r of hasHeader ? rows.slice(1) : rows) out.push(line(r.shown));
   const caption = table.caption && cellText(table.caption).replace(/\s+/g, " ").trim();
   if (caption) out.push("Table: " + caption);
   return out;
@@ -87,11 +112,17 @@ function tableLines(table) {
 export function htmlToDoc(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const powers = [...doc.body.querySelectorAll("sup")].some(raised);
-  if (!powers && !doc.body.querySelector(STRUCTURE)) return null;
+  if (!powers && !doc.body.querySelector(STRUCTURE + "," + LINKS)) return null;
   const out = [];
   let buf = "";
+  let link = null; // the one being read: its address, and where it starts in buf
   const tidy = (t) => t.replace(/\s+/g, " ").trim();
+  const closeLink = () => {
+    const before = buf.slice(0, link.from);
+    buf = before + linked(buf.slice(link.from), link.href, before);
+  };
   const flush = (ctx) => {
+    if (link) { closeLink(); link.from = 0; } // it goes on in the next paragraph
     const t = tidy(buf);
     buf = "";
     if (!t) return;
@@ -107,7 +138,17 @@ export function htmlToDoc(html) {
     const children = (c) => { for (const k of node.childNodes) walk(k, c); };
     if (tag === "IMG") { flush(ctx); out.push(imageLine(node, "")); return; }
     if (tag === "BR") { flush(ctx); return; }
-    if (tag === "SUP" && raised(node)) { buf += raised(node); return; }
+    if (tag === "SUP" && raised(node)) {
+      buf += linked(raised(node), !link && address(node.querySelector("a")), buf);
+      return;
+    }
+    if (tag === "A" && !link) {
+      link = { href: address(node), from: buf.length };
+      children(ctx);
+      closeLink();
+      link = null;
+      return;
+    }
     if (tag === "TABLE") {
       const lines = tableLines(node);
       if (lines) { flush(ctx); out.push(lines.join("\n")); return; }

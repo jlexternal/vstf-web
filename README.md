@@ -47,13 +47,14 @@ place. It knows only English.
 This returns what the local server of vstf returns, except that a text block has
 `sentences` where the server has `rows` with two versions to compare. A sentence is
 a list of lines, a line is `{level, runs}`, and a run is its text followed by its
-cues: `["not", "negation"]`. See `src/vstf.js` for the other kinds of block.
+cues: `["not", "negation"]`. A line with links also has `hrefs`, the address of each
+run. See `src/vstf.js` for the other kinds of block.
 
 ## Checking it against spaCy
 
 `tests/texts` holds texts that are either written for this purpose or long in the
 public domain. `tests/key` holds what spaCy makes of them at every stage, and the
-finished pages of the Python version of vstf (commit c18509c).
+finished pages of the Python version of vstf (commit 1a525a5).
 
 To repeat the check, with [uv](https://docs.astral.sh/uv/) and Node 22 or later:
 
@@ -87,7 +88,7 @@ Measured on an Apple M1 Max. Each text goes from plain text to parse.
 | | Full precision | Half precision |
 |---|---|---|
 | Model file (with gzip) | 6.9 MB (6.2 MB) | 3.6 MB (3.1 MB) |
-| Answer key: 390 texts, 27,776 words | no difference | 12 texts differ |
+| Answer key: 393 texts, 27,845 words | no difference | 12 texts differ |
 | Held-out: 14,405 texts, 490,073 words | no difference | 160 texts differ |
 
 The page uses the full-precision file, because it matches spaCy exactly.
@@ -106,7 +107,8 @@ documents and strings.
 
 The page draws the same as that of the Python version, in Chrome 158 and in Safari's
 engine: no difference in 225 texts with 5,734 lines, headings and cells, nor in 8
-pasted web pages. Narrow screens are different on purpose: there the settings start
+pasted web pages. After links were added this was repeated in Chrome only: no
+difference in 225 texts with 5,796 lines, nor in 13 pasted web pages. Narrow screens are different on purpose: there the settings start
 folded, lines and indents start shorter, and what doesn't fit on a line hangs far in.
 
 Speed on ordinary prose, in words per second, warmed up: Node 24 about 4,450,
@@ -134,6 +136,7 @@ Safari in the iPhone simulator, which is as fast as the Mac. Both keep drawing a
 | `src/cues.js` | finds the words to colour |
 | `src/markers.js` | takes out list markers such as "a)" before the parse |
 | `src/document.js`, `src/table.js` | headings, lists, quotes, images and tables |
+| `src/links.js` | takes out links before the parse, and puts them back on the lines |
 | `src/transcript.js` | who speaks, and when |
 | `src/vstf.js` | everything, from text to finished page |
 | `page/page.js` | the page: settings, text, messages |

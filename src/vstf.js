@@ -25,7 +25,10 @@ export class Vstf {
    *   "table": header, rows, align, caption
    *   and, in the turns of a transcript, also turn, speaker and time.
    *   `sentences` is a list of sentences, a sentence a list of lines, a line
-   *   {level, runs}, and a run [its text, ...its cues].
+   *   {level, runs}, and a run [its text, ...its cues]. A line with links also has
+   *   `hrefs`: the address of each run, or "". A heading with links also has `parts`,
+   *   a list of [text, address or ""], and a table `linked`, a list of
+   *   {row, column, parts} in which the header counts as a row.
    */
   read(request) {
     const { mode, blocks } = this.open(request);
@@ -43,15 +46,25 @@ export class Vstf {
   }
 
   *finish(found, limit) {
+    const { links } = this.documents;
     for (const block of found) {
       const { kind, turn, speaker, time } = block;
       const who = turn ? { turn, speaker, time } : {};
       if (CASCADED.has(kind)) {
         const sentences = this.cascade.read(block.text, limit);
+        if (block.links?.length) links.put(sentences, block.text, block.links);
         yield { kind, marker: block.marker, sentences, ...who };
-      } else if (kind === "h") yield { kind, level: block.level, text: block.text, ...who };
-      else if (kind === "table") yield { kind, ...block.table, ...who };
-      else yield { kind, src: block.src, alt: block.alt, caption: block.caption, ...who };
+      } else if (kind === "h") {
+        const parts = block.links?.length ? { parts: links.cut(block.text, block.links)[0] } : {};
+        yield { kind, level: block.level, text: block.text, ...parts, ...who };
+      } else if (kind === "table") {
+        const { header, rows } = block.table;
+        const all = header.length ? [header, ...rows] : rows;
+        const linked = (block.cellLinks ?? []).map(({ row, column, links: here }) => ({
+          row, column, parts: links.cut(all[row][column], here)[0],
+        }));
+        yield { kind, ...block.table, ...(linked.length ? { linked } : {}), ...who };
+      } else yield { kind, src: block.src, alt: block.alt, caption: block.caption, ...who };
     }
   }
 }

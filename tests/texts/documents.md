@@ -51,3 +51,20 @@ Year	Boats	Share
 
 1.	First
 2.	Second
+
+## Links, as in [the first report](https://example.com/report_(1))
+
+The [health workers](https://example.com/a?b=1&c=2) were[n't sure that the long
+campaign](https://example.com/one) had ended [the disease in every country of the
+world](https://example.com/two), as [a survey of the villages that they had visited](https://example.com/three) said.[[1]](https://example.com/#note-1) See [about](/about), [above](#top) or [write](mailto:a@example.com).
+
+[![A map](https://example.com/map.png)](https://example.com/map)
+
+> A quotation with [two words](https://example.com/four)
+> and [two more](https://example.com/five).
+
+1. [The whole item is a link 😀, with a) one thing and b) another.](https://example.com/six)
+
+| [Place](https://example.com/seven) | Deaths |
+|---|---|
+| [India](https://example.com/eight), [Nepal](https://example.com/nine) | [5](https://example.com/ten) |

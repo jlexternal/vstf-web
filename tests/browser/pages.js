@@ -67,6 +67,11 @@ const PASTED = [
   "<table><caption>Prices</caption><tr><th>Fruit<th>Price<tr><td>Pear|apple<td>3<tr><td colspan=2>Sold out</table>",
   "<table><tr><td rowspan=2>a<td>1<tr><td>2</table><table role=presentation><tr><td>x<td>y</table>",
   "<p>plain</p><script>no()</" + "script><nav><p>menu</p></nav><p></p>",
+  'plain <a href="https://e.org/a (1)|b">a link</a>, and <a href="mailto:a@b.org"> mail </a>',
+  '<p>Wow!<a href="https://e.org">x</a> <a href="/rel">rel</a> <a href="#top">top</a> <a href="javascript:no()">js</a></p>',
+  '<p>It ended.<sup><a href="https://e.org/#1">[1]</a></sup> Then<sup><a href="https://e.org/#2">2</a></sup> a <a href="https://e.org/h">half ] bracket</a></p>',
+  '<a href="https://e.org/card"><h3>Title</h3><p>Some text<br>more</p></a> after <a href="https://e.org/pic"><img src="https://e.org/p.png" alt="p"></a>',
+  '<table><tr><th>A<th>B<tr><td><a href="https://e.org/1?x=1|2">one</a>!<a href="https://e.org/2">two</a><td>5<sup><a href="https://e.org/n">3</a></sup></table>',
   "just <i>text</i>",
 ];
 
