@@ -21,6 +21,10 @@ Then open http://localhost:8770 and paste a text or a web page. It needs a recen
 browser: Safari 16.4, Chrome 111 or Firefox 114, or later. Opening `index.html` as a
 file doesn't work.
 
+"Open book" reads an EPUB file, chapter by chapter, unless it is copy-protected.
+
+Point at the number of a footnote, or tap it, to read the note.
+
 ## Your text
 
 - The text is not sent anywhere. The page's security rule (at the top of `index.html`)
@@ -29,6 +33,7 @@ file doesn't work.
 - The text and the settings stay in the browser's storage until you replace them, so
   that they are there on the next visit. Other pages at the same address (for GitHub
   Pages: all pages of the same account) can read that storage.
+- A book is opened in the browser too, and kept in its storage until "Close book".
 - The model file (6.9 MB) is downloaded once and kept in the browser's storage.
 
 ## What to expect
@@ -54,7 +59,7 @@ run. See `src/vstf.js` for the other kinds of block.
 
 `tests/texts` holds texts that are either written for this purpose or long in the
 public domain. `tests/key` holds what spaCy makes of them at every stage, and the
-finished pages of the Python version of vstf (commit 5c4e9e0).
+finished pages of the Python version of vstf (commit 7381dbe).
 
 To repeat the check, with [uv](https://docs.astral.sh/uv/) and Node 22 or later:
 
@@ -79,7 +84,8 @@ vstf, so without it only a part can be repeated. Give its `src` folder to
 (`python3 -m http.server 8770 --bind 127.0.0.1`, then open `/tests/browser/`) and
 in Safari's engine (see `tests/safari-engine.js`). To compare the page itself with the
 Python version's, run `uv run python page_server.py` in `tools` and open
-http://localhost:8771/tests/browser/pages.html.
+http://localhost:8771/tests/browser/pages.html. The tests for reading books and notes run in a
+browser only: `/tests/browser/epub.html`.
 
 ## Results
 
@@ -139,6 +145,8 @@ Safari in the iPhone simulator, which is as fast as the Mac. Both keep drawing a
 | `src/document.js`, `src/table.js` | headings, lists, quotes, images and tables |
 | `src/links.js` | takes out links before the parse, and puts them back on the lines |
 | `src/transcript.js` | who speaks, and when |
+| `page/epub.js`, `page/book.js` | read a book, and show the list of its chapters |
+| `page/notes.js` | finds the notes of a page or a book, and shows them at their marks |
 | `src/vstf.js` | everything, from text to finished page |
 | `page/page.js` | the page: settings, text, messages |
 | `page/worker.js` | does the work in the background, and sends finished paragraphs |

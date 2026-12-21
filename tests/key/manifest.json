@@ -245,6 +245,15 @@
    "forbidden_starts": 50,
    "scores_sha256": "f0010ba714fcaeadbe3a5a5e6522a2e8065d2b780e17463a1c576015987a4a46"
   },
+  "book": {
+   "texts": 1,
+   "words": 18,
+   "sentences": 1,
+   "moves": 36,
+   "forced_starts": 0,
+   "forbidden_starts": 15,
+   "scores_sha256": "330353245ad96f3c85f5ab42d12ddd1cc83aa60f914eae3cb62ec5a0757fb11a"
+  },
   "documents": {
    "texts": 16,
    "words": 216,
@@ -262,6 +271,15 @@
    "forced_starts": 3,
    "forbidden_starts": 169,
    "scores_sha256": "ca9972ccf60a60368ae14f549c945fee305e9e0ad48b4b7164573bf255de6c61"
+  },
+  "notes": {
+   "texts": 7,
+   "words": 96,
+   "sentences": 10,
+   "moves": 195,
+   "forced_starts": 0,
+   "forbidden_starts": 56,
+   "scores_sha256": "cdbbf467815ca02bf64abbcfd403597044eb684c3d29bc7d0329de2c9934b825"
   },
   "references": {
    "texts": 3,
@@ -282,13 +300,13 @@
    "scores_sha256": "fd1012870b5c2143fa0ef7fe284ab537119ce9f78eb34e686577dcc93bab105a"
   },
   "transcripts": {
-   "texts": 91,
-   "words": 804,
-   "sentences": 102,
-   "moves": 1645,
+   "texts": 140,
+   "words": 1266,
+   "sentences": 151,
+   "moves": 2573,
    "forced_starts": 0,
-   "forbidden_starts": 515,
-   "scores_sha256": "adb3f55c95d836e2fcfa1d649c21e1b00e1950046656ef1d6a889f8f15d481b5"
+   "forbidden_starts": 860,
+   "scores_sha256": "3ab82095f5503bab3621292469eb0287f8f047fbcb436be0884366ba9bb855a4"
   },
   "raw": {
    "texts": 106,

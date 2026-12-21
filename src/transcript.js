@@ -31,6 +31,7 @@ const NOT_NAMES = new Set([
   "ps", "p.s", "recorded", "source", "sources", "subject", "summary", "table", "time",
   "tip", "title", "to", "topic", "topics", "update", "warning",
 ]);
+const INTRODUCTION = 5; // paragraphs that may stand before the first speaker
 const UNNAMED = "New speaker"; // ">>" in subtitles marks a change, not a name
 
 export class Transcripts {
@@ -161,23 +162,30 @@ export class Transcripts {
 
   /** Is this text a transcript? Only when it is plain: subtitles, lines with
    * nothing but a time, or at least two speakers who each speak twice and who say
-   * most of the text. A glossary ("Term: meaning") repeats nobody. */
+   * most of the text. A glossary ("Term: meaning") repeats nobody.
+   *
+   * An article or a chapter may quote such a talk. What follows the quotation has
+   * no label of its own, so after a longer beginning without speakers each turn
+   * counts only for its first paragraphs. */
   is(text) {
     const lines = splitLines(text).map((ln) => this.characters.strip(ln));
     if (lines.some((ln) => this.cue.test(ln))) return true;
     if (lines.filter((ln) => this.onlyStamp.test(ln)).length >= 5) return true;
     const turns = this.split(text);
     const count = new Map();
+    for (const { speaker } of turns) if (speaker && speaker !== UNNAMED) add(count, speaker);
+    if ([...count.values()].filter((n) => n >= 2).length < 2) return false;
+    const paragraphs = turns.map((t) => t.text.split(/\n{2,}/).filter(Boolean));
+    const first = turns.findIndex((t) => t.speaker);
+    const before = paragraphs.slice(0, first).flat().length;
+    const most = before > INTRODUCTION ? INTRODUCTION : Infinity;
     let said = 0;
     let total = 0;
-    for (const { speaker, text: words } of turns) {
-      const n = size(words);
-      total += n;
-      if (!speaker) continue;
-      said += n;
-      if (speaker !== UNNAMED) add(count, speaker);
-    }
-    return [...count.values()].filter((n) => n >= 2).length >= 2 && said > total / 2;
+    turns.forEach(({ speaker }, k) => paragraphs[k].forEach((words, j) => {
+      total += size(words);
+      if (speaker && j < most) said += size(words);
+    }));
+    return said > total / 2;
   }
 
   /** The labels used in this text, judged over the whole of it. */

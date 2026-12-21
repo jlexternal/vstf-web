@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Nothing but this site can be reached, except for the images of an article. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src http: https: data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src http: https: data: blob:; base-uri 'none'; form-action 'none'">
 <title>Cascade</title>
 <link rel="icon" href="data:,">
 <script src="page/theme.js"></script>
@@ -14,6 +14,8 @@
 <body>
 <header>
   <h1>Cascade</h1>
+  <button id="open-book" class="quiet" title="Read an EPUB book, chapter by chapter" disabled>Open book</button>
+  <input id="book-file" type="file" accept=".epub,application/epub+zip" hidden>
   <button id="settings" class="quiet" aria-controls="controls">Settings</button>
   <button id="toggle" disabled>Cascade</button>
   <div id="controls" hidden>
@@ -41,6 +43,13 @@
     </select>
   </label>
   </div>
+  <nav id="book" aria-label="Book" hidden>
+    <strong id="book-title"></strong>
+    <button id="book-back" class="quiet" title="Previous chapter">Previous</button>
+    <select id="chapter" aria-label="Chapter"></select>
+    <button id="book-next" class="quiet" title="Next chapter">Next</button>
+    <button id="book-close" class="quiet">Close book</button>
+  </nav>
 </header>
 <output id="clock" aria-live="off" hidden></output>
 <main>
@@ -58,6 +67,7 @@
     <div id="end-line" class="gate-line"></div>
     <div class="gate-text" aria-live="polite"><strong id="result"></strong><p id="result-detail"></p></div>
   </div>
+  <p id="book-more" hidden><button></button></p>
   <!-- The page's script takes this text away when it starts. -->
   <p id="status" class="status starting" role="status">If this line stays, the page could not start. It needs a recent browser, and to be opened from a website rather than as a file.</p>
   <p id="about" class="hint">Your text stays in this browser: all the work is done here. Images of an article come from their own sites. <a href="NOTICES.txt">Licences</a></p>

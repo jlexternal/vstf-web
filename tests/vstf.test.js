@@ -227,7 +227,7 @@ describe("links", () => {
     const source = links.takeOut("> See [the  report](https://a.org/x_(y)), [p. 2](#two).");
     assert.equal(source.text, "> See the  report, p. 2.");
     const text = "See the report, p. 2.";
-    assert.deepEqual(links.cut(text, source.within(text))[0], [
+    assert.deepEqual(links.cut(text, source.within(text).links)[0], [
       ["See ", ""], ["the report", "https://a.org/x_(y)"], [", p. 2.", ""],
     ]);
   });
@@ -235,7 +235,7 @@ describe("links", () => {
   test("lost text moves the link", () => {
     const source = links.takeOut("One (a) two 😀 [three](https://a.org) four");
     const lines = "One two 😀 three four";
-    const found = links.follow(source.within(source.text), source.text, lines);
+    const found = links.follow(source.within(source.text).links, source.text, lines);
     assert.deepEqual(shown(links.cut(lines, found)[0]), [["three", "https://a.org"]]);
   });
 

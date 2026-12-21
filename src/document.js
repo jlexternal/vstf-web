@@ -15,10 +15,14 @@
 //     |---|-------|
 //     | 1 | 2     |
 //
+//     Text with a note.[^1]
+//     [^1]: What the note says.
+//
 // Only the text of paragraphs, list items and quotations is cascaded. The entries
 // of a reference list are no sentences, and stay whole: what stands under a heading
 // like "References", up to the next heading of that level. Links,
-// [label](address), are set aside first and put back at the end (see links.js).
+// [label](address), and the marks of notes are set aside first and put back at the end
+// (see links.js). Notes stay whole too, where they stand.
 // Other formatting inside the text, such as emphasis, is not kept.
 //
 // A transcript is first split into turns (see transcript.js); each turn is then
@@ -49,33 +53,37 @@ export class Documents {
     this.item = p(String.raw`^\s*([\-*•]|\d{1,3}[.)])\s+(.*)$`);
     this.quote = p(String.raw`^>\s?(.*)$`);
     this.number = p(String.raw`^[0-9]{1,2}\.?\s+`);
-    this.web = p(String.raw`^https?:\/\/`, { anyCase: true });
+    this.web = p(String.raw`^(?:https?:\/\/|book:)`, { anyCase: true });
   }
 
   /** "article" or "transcript". */
   chooseMode(text, mode = "auto") {
     if (!MODES.includes(mode)) throw new RangeError(`unknown mode: ${mode}`);
     if (mode === "auto") {
-      return this.transcripts.is(this.links.takeOut(text).text) ? "transcript" : "article";
+      return this.transcripts.is(this.links.takeOut(text, true).text) ? "transcript" : "article";
     }
     return mode;
   }
 
   /**
-   * @returns blocks, each {kind, ...}: "p", "li", "quote" and "ref" have `text` (and
-   *   "li" its marker, "•" or "3."), "h" has `level` and `text`, "img" has `src` (empty
+   * @returns blocks, each {kind, ...}: "p", "li", "quote", "ref" and "note" have `text`
+   *   (and "li" its marker, "•" or "3."; a "note" its label as the marker, and its id
+   *   as `note`), "h" has `level` and `text`, "img" has `src` (empty
    *   if it was not http(s)), `alt` and `caption`, "table" has `table`. In a
    *   transcript, each also has `turn` (from 1; 0 before the first), `speaker`,
    *   and `time` (when the turn starts, if the transcript says). With links in the
-   *   text, text blocks and "h" have `links`, and "table" has `cellLinks`: {row,
-   *   column, links}, where the header counts as a row.
+   *   text, or marks of notes, text blocks and "h" have `links` and `marks`, and "table"
+   *   has `cellLinks`: {row, column, links, marks}, where the header counts as a row.
    */
   read(text, mode = "article") {
     mode = this.chooseMode(text, mode);
-    const source = this.links.takeOut(text);
-    const blocks = mode === "article" ? this.blocks(source.text) : this.turns(source.text);
-    if (mode === "article") this.findReferences(blocks);
-    if (source.links.length) this.putLinks(blocks, source);
+    const article = mode === "article";
+    const source = this.links.takeOut(text, !article);
+    const { labels } = source;
+    const blocks = article ? this.blocks(source.text, labels)
+      : [...this.turns(source.text), ...this.blocks(source.notesText, labels).map((b) => ({ ...b, turn: 0 }))];
+    if (article) this.findReferences(blocks);
+    if (source.links.length || source.marks.length) this.putLinks(blocks, source);
     return blocks;
   }
 
@@ -93,15 +101,15 @@ export class Documents {
   putLinks(blocks, source) {
     for (const block of blocks) {
       if (block.kind !== "table") {
-        if (block.kind !== "img") block.links = source.within(block.text);
+        if (block.kind !== "img") Object.assign(block, source.within(block.text));
         continue;
       }
       const { header, rows } = block.table;
       block.cellLinks = [];
       [...(header.length ? [header] : []), ...rows].forEach((cells, row) =>
         cells.forEach((cell, column) => {
-          const links = source.within(cell);
-          if (links.length) block.cellLinks.push({ row, column, links });
+          const { links, marks } = source.within(cell);
+          if (links.length || marks.length) block.cellLinks.push({ row, column, links, marks });
         }),
       );
     }
@@ -117,13 +125,14 @@ export class Documents {
     return out;
   }
 
-  blocks(text) {
+  /** @param notes the labels of the notes, by id */
+  blocks(text, notes = new Map()) {
     const strip = (s) => this.characters.strip(s);
     const blocks = [];
     let open = null; // a text block that further lines continue
     const begin = (block) => {
       blocks.push(block);
-      open = CASCADED.has(block.kind) ? block : null;
+      open = CASCADED.has(block.kind) || block.kind === "note" ? block : null;
     };
 
     const lines = splitLines(text);
@@ -139,6 +148,8 @@ export class Documents {
       let m;
       if (!line) {
         open = null;
+      } else if ((m = this.links.note.exec(raw)) && notes.has(m[1])) {
+        begin({ kind: "note", note: m[1], marker: notes.get(m[1]), text: strip(raw.slice(m[0].length)) });
       } else if ((m = this.image.exec(line))) {
         const src = this.web.test(m[2]) ? m[2] : "";
         begin({ kind: "img", src, alt: m[1], caption: m[3] ?? "" });
@@ -150,7 +161,7 @@ export class Documents {
       } else if ((m = this.quote.exec(line))) {
         if (open?.kind === "quote") open.text += ` ${strip(m[1])}`;
         else begin({ kind: "quote", marker: "", text: strip(m[1]) });
-      } else if (open) {
+      } else if (open && !(open.kind === "note" && this.links.note.test(raw))) {
         open.text += ` ${line}`;
       } else {
         begin({ kind: "p", marker: "", text: line });

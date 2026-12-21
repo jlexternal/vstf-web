@@ -1,0 +1,10 @@
+Ann: Good morning.[^1]
+[^1]: She waved.
+
+Bob: Hello, Ann, how was the trip?[^2]
+
+Ann: Long, but the view was good.
+
+Bob: I can imagine that.
+
+[^2]: To the [coast](https://example.org).

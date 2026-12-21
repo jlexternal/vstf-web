@@ -1,5 +1,7 @@
 // Draws the finished blocks (see src/vstf.js for their form).
 
+import { bookImage } from "./book.js";
+import { markEl, noteEl } from "./notes.js";
 import { store } from "./store.js";
 
 // A link opens in a new tab, so the text stays where it is.
@@ -14,6 +16,7 @@ function linkEl(href) {
 function fillParts(el, parts) {
   for (const [t, href] of parts) {
     if (!href) { el.append(t); continue; }
+    if (href.startsWith("note:")) { el.append(markEl(t, href.slice(5))); continue; }
     const a = linkEl(href);
     a.append(t);
     el.append(a);
@@ -26,6 +29,12 @@ function fillLine(line, runs, hrefs = []) {
   let el = line, open = "";
   for (const [k, [t, ...cues]] of runs.entries()) {
     const href = hrefs[k] ?? "";
+    if (href.startsWith("note:")) {
+      line.append(markEl(t, href.slice(5)));
+      open = "";
+      el = line;
+      continue;
+    }
     if (href !== open) { // one link for all its runs
       open = href;
       el = href ? linkEl(href) : line;
@@ -97,6 +106,13 @@ function invertOnClick(img, src) {
   });
 }
 
+function missing(alt) {
+  const p = document.createElement("p");
+  p.className = "missing";
+  p.textContent = "[image" + (alt ? ": " + alt : "") + "]";
+  return p;
+}
+
 function blockEl(b) {
   if (b.kind === "h") {
     const h = document.createElement("h" + Math.min(6, Math.max(1, b.level)));
@@ -105,9 +121,11 @@ function blockEl(b) {
   }
   if (b.kind === "img") {
     const f = document.createElement("figure");
-    if (/^https?:\/\//i.test(b.src)) {
+    const ofBook = b.src.startsWith("book:");
+    if (ofBook || /^https?:\/\//i.test(b.src)) {
       const img = document.createElement("img");
-      img.src = b.src;
+      if (ofBook) bookImage(b.src).then((url) => (url ? (img.src = url) : img.replaceWith(missing(b.alt))));
+      else img.src = b.src;
       img.alt = b.alt;
       img.loading = "lazy";
       img.referrerPolicy = "no-referrer"; // some sites refuse images linked from elsewhere
@@ -115,10 +133,7 @@ function blockEl(b) {
       invertOnClick(img, b.src);
       f.append(img);
     } else {
-      const m = document.createElement("p");
-      m.className = "missing";
-      m.textContent = "[image" + (b.alt ? ": " + b.alt : "") + "]";
-      f.append(m);
+      f.append(missing(b.alt));
     }
     if (b.caption || b.alt) {
       const c = document.createElement("figcaption");
@@ -135,6 +150,7 @@ function blockEl(b) {
     fillParts(p, b.parts ?? [[b.text, ""]]);
     return p;
   }
+  if (b.kind === "note") return noteEl(b.marker, b.note, (el) => fillParts(el, b.parts ?? [[b.text, ""]]));
   const d = document.createElement("div");
   d.className = "block " + b.kind;
   if (b.kind === "li") {

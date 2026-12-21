@@ -1,7 +1,9 @@
 // Pasting a web page: keeps its structure as light Markdown in the editor, in the
 // format that src/document.js reads: "# heading", "![alt](src \"caption\")",
-// "- item", "1. item", "> quote", "[link](address)", and Markdown tables (see
-// src/table.js).
+// "- item", "1. item", "> quote", "[link](address)", notes as "[^1]" with a line
+// "[^1]: text", and Markdown tables (see src/table.js).
+
+import { markNotes } from "./notes.js";
 
 const STRUCTURE = "p,h1,h2,h3,h4,h5,h6,li,img,figure,blockquote,table";
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG", "BUTTON", "NAV", "FORM"]);
@@ -12,11 +14,21 @@ const BLOCKS = new Set(["P", "DIV", "SECTION", "ARTICLE", "MAIN", "HEADER", "FOO
 // Text for screen readers only, which a copy brings along: "Reference Kenney" in
 // "(Kenney, 2011)". The page shows it nowhere, or on a single pixel. A formula may
 // have no other text than this, and keeps it.
+// Styles are read from "data-style", because the security rule of a page may forbid
+// styles in the text of an element, and then the browser drops them (see quiet).
+const sheet = new CSSStyleSheet();
+function styleOf(el) {
+  const css = el.getAttribute("data-style");
+  if (!css) return {};
+  sheet.replaceSync(`x{${css}}`);
+  return sheet.cssRules[0]?.style ?? {};
+}
+const quiet = (html) => html.replace(/<[a-z][^<>]*>/gi, (tag) => tag.replace(/(\s)style(\s*=)/gi, "$1data-style$2"));
 const UNSEEN = /^(sr-only|visually-?hidden|show-for-sr|screen-reader-(text|only))$/i;
 function unseen(el) {
   if (el.querySelector("math")) return false;
   if ([...el.classList].some((c) => UNSEEN.test(c))) return true;
-  const { display, position, clip, clipPath, width, height, left } = el.style ?? {};
+  const { display, position, clip, clipPath, width, height, left } = styleOf(el);
   if (display === "none") return true;
   if (position !== "absolute" && position !== "fixed") return false;
   const sides = (clip || "").match(/-?[\d.]+/g) ?? [];
@@ -49,7 +61,7 @@ function imageSrc(img) {
   const set = img.getAttribute("srcset") || img.closest("picture")?.querySelector("source")?.getAttribute("srcset");
   if (!/^(https?:)?\/\//i.test(src) && set) src = set.split(/,\s+/).pop().trim().split(/\s+/)[0];
   if (src.startsWith("//")) src = "https:" + src;
-  return /^https?:\/\//i.test(src) ? src : "";
+  return /^(https?:\/\/|book:)/i.test(src) ? src : ""; // "book:" is an image of a book, see epub.js
 }
 
 function imageLine(img, caption) {
@@ -142,13 +154,15 @@ function tableLines(table) {
   return out;
 }
 
-/** The Markdown of a pasted page, or null if it has no structure to keep. */
-export function htmlToDoc(html) {
-  const doc = new DOMParser().parseFromString(html, "text/html");
+/** The Markdown of a pasted page, or null if it has no structure to keep. With
+ * `always`, also of a page that has none. */
+export function htmlToDoc(html, always = false) {
+  const doc = new DOMParser().parseFromString(quiet(html), "text/html");
+  markNotes(doc.body, unseen);
   const hidden = [...doc.body.querySelectorAll("*")].filter(unseen);
   for (const el of hidden) el.remove();
   const powers = [...doc.body.querySelectorAll("sup")].some(raised);
-  if (!hidden.length && !powers && !doc.body.querySelector(STRUCTURE + "," + LINKS)) return null;
+  if (!always && !hidden.length && !powers && !doc.body.querySelector(STRUCTURE + "," + LINKS)) return null;
   const out = [];
   let buf = "";
   let link = null; // the one being read: its address, and where it starts in buf
@@ -163,7 +177,8 @@ export function htmlToDoc(html) {
     const t = tidy(buf);
     buf = "";
     if (!t) return;
-    if (ctx.kind === "h") out.push("#".repeat(ctx.level) + " " + t);
+    if (ctx.kind === "note") out.push(`[^${ctx.id}]: ${t}`);
+    else if (ctx.kind === "h") out.push("#".repeat(ctx.level) + " " + t);
     else if (ctx.kind === "li") out.push(ctx.marker + " " + t);
     else if (ctx.kind === "quote") out.push("> " + t);
     else out.push(t);
@@ -203,7 +218,8 @@ export function htmlToDoc(html) {
     }
     const h = /^H([1-6])$/.exec(tag);
     let inner = ctx;
-    if (h) inner = { kind: "h", level: Number(h[1]) };
+    if (node.dataset.note) inner = { kind: "note", id: node.dataset.note };
+    else if (h) inner = { kind: "h", level: Number(h[1]) };
     else if (tag === "LI") {
       const list = node.parentElement;
       const n = list?.tagName === "OL" ? [...list.children].indexOf(node) + Number(list.getAttribute("start") || 1) : 0;

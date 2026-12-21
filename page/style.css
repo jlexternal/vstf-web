@@ -91,6 +91,19 @@ select { font: inherit; color: var(--fg); background: var(--field);
 .table th { font-weight: 600; border-bottom-color: var(--muted); }
 figcaption { font: 14px/1.4 -apple-system, system-ui, sans-serif; color: var(--muted); margin-top: .5em; }
 .ref { font-size: .8em; line-height: 1.45; padding-left: 1.5em; text-indent: -1.5em; margin: 0 0 .8em; overflow-wrap: anywhere; }
+/* Notes. The mark takes no height, so the lines stay evenly apart, and is easier to
+   hit than it looks. The note itself opens over the text. */
+sup { font-size: .65em; line-height: 0; }
+#reader .mark a { text-decoration: none; color: var(--accent); padding: .5em .3em; margin: 0 -.15em;
+                  font-family: -apple-system, system-ui, sans-serif; }
+#reader .mark a:hover, #reader .mark a[aria-describedby] { text-decoration: underline 1px; }
+#note { position: fixed; z-index: 3; width: max-content; max-width: min(30rem, 100vw - 1rem);
+        overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; padding: .7rem .9rem;
+        background: var(--field); color: var(--fg); border: 1px solid var(--muted); border-radius: 8px;
+        box-shadow: 0 6px 24px rgb(0 0 0 / .25);
+        font: calc(var(--size) * .82)/1.45 Georgia, 'Iowan Old Style', serif; }
+#note a { color: inherit; text-decoration: underline 1px var(--accent); text-underline-offset: .2em; }
+#note .mark a { text-decoration: none; }
 .missing { color: var(--muted); font-style: italic; }
 .sentence { margin-bottom: .85em; }
 .line { padding-left: calc(var(--level) * var(--step)); text-indent: 0; }
@@ -163,6 +176,20 @@ input[type=checkbox] { accent-color: var(--accent); margin: 0; }
                    vertical-align: middle; }
 #status button { margin-left: .6rem; }
 .hint a { color: inherit; }
+/* The open book. On a narrow screen its title gives way to the chapter. */
+#book { display: flex; gap: .4rem .8rem; align-items: center; width: 100%; }
+#book strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+               white-space: nowrap; font-weight: 600; margin-right: auto; }
+#book select { flex: 0 1 22rem; min-width: 0; text-overflow: ellipsis; }
+#book button { flex: none; }
+#book-more { text-align: center; margin: 3rem 0 0; }
+#reader[hidden] ~ #book-more { display: none; }
+@media (max-width: 40rem) {
+  header { gap: .5rem .6rem; padding: .6rem 1rem; }
+  #book { gap: .3rem; }
+  #book strong { display: none; }
+  #book select { flex: 1 1 0; }
+}
 [hidden] { display: none !important; }
 /* On a phone, Safari zooms in on fields with letters smaller than this. */
 @media (pointer: coarse) {

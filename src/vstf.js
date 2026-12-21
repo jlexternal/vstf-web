@@ -21,15 +21,17 @@ export class Vstf {
    * @returns {mode, blocks}. Every block has a `kind`:
    *   "p", "li", "quote": marker, sentences
    *   "ref", an entry of a reference list: marker, text
+   *   "note": note (its id), marker (its label), text
    *   "h": level, text
    *   "img": src, alt, caption
    *   "table": header, rows, align, caption
    *   and, in the turns of a transcript, also turn, speaker and time.
    *   `sentences` is a list of sentences, a sentence a list of lines, a line
    *   {level, runs}, and a run [its text, ...its cues]. A line with links also has
-   *   `hrefs`: the address of each run, or "". A heading or "ref" with links also has
-   *   `parts`, a list of [text, address or ""], and a table `linked`, a list of
-   *   {row, column, parts} in which the header counts as a row.
+   *   `hrefs`: the address of each run, or "". A heading, "ref" or "note" with links also
+   *   has `parts`, a list of [text, address or ""], and a table `linked`, a list of
+   *   {row, column, parts} in which the header counts as a row. The mark of a note is a
+   *   run or a part too, with its label as the text and "note:id" as the address.
    */
   read(request) {
     const { mode, blocks } = this.open(request);
@@ -48,24 +50,26 @@ export class Vstf {
 
   *finish(found, limit) {
     const { links } = this.documents;
+    const partsOf = (b) => (b.links?.length || b.marks?.length
+      ? { parts: links.cut(b.text, b.links, 0, b.marks)[0] } : {});
     for (const block of found) {
       const { kind, turn, speaker, time } = block;
       const who = turn ? { turn, speaker, time } : {};
       if (CASCADED.has(kind)) {
         const sentences = this.cascade.read(block.text, limit);
-        if (block.links?.length) links.put(sentences, block.text, block.links);
+        if (block.links?.length || block.marks?.length) links.put(sentences, block.text, block.links, block.marks);
         yield { kind, marker: block.marker, sentences, ...who };
       } else if (kind === "h") {
-        const parts = block.links?.length ? { parts: links.cut(block.text, block.links)[0] } : {};
-        yield { kind, level: block.level, text: block.text, ...parts, ...who };
+        yield { kind, level: block.level, text: block.text, ...partsOf(block), ...who };
       } else if (kind === "ref") {
-        const parts = block.links?.length ? { parts: links.cut(block.text, block.links)[0] } : {};
-        yield { kind, marker: block.marker, text: block.text, ...parts };
+        yield { kind, marker: block.marker, text: block.text, ...partsOf(block) };
+      } else if (kind === "note") {
+        yield { kind, note: block.note, marker: block.marker, text: block.text, ...partsOf(block) };
       } else if (kind === "table") {
         const { header, rows } = block.table;
         const all = header.length ? [header, ...rows] : rows;
-        const linked = (block.cellLinks ?? []).map(({ row, column, links: here }) => ({
-          row, column, parts: links.cut(all[row][column], here)[0],
+        const linked = (block.cellLinks ?? []).map(({ row, column, links: here, marks }) => ({
+          row, column, parts: links.cut(all[row][column], here, 0, marks)[0],
         }));
         yield { kind, ...block.table, ...(linked.length ? { linked } : {}), ...who };
       } else yield { kind, src: block.src, alt: block.alt, caption: block.caption, ...who };

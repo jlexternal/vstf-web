@@ -2,6 +2,8 @@
 // The work itself is done in worker.js.
 
 import { Drawing, countWords } from "./blocks.js";
+import { setUpBook } from "./book.js";
+import { setUpNotes } from "./notes.js";
 import { htmlToDoc } from "./paste.js";
 import { store } from "./store.js";
 import { timer } from "./timer.js";
@@ -272,4 +274,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 $("toggle").disabled = false;
+setUpNotes(reader);
+setUpBook({ text, store, toDoc: htmlToDoc, run, edit: () => show("editor"),
+  say: (message, error) => say(message, { error }) });
 startWorker();

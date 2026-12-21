@@ -26,6 +26,9 @@ def main(port: int) -> None:
         def do_GET(self) -> None:
             if self.path == "/python/":
                 self._send(200, "text/html; charset=utf-8", server.reading_page())
+            elif self.path in ("/python/book.js", "/python/epub.js", "/python/notes.js"):
+                self.path = self.path.removeprefix("/python")
+                python.do_GET(self)
             else:
                 super().do_GET()
 
