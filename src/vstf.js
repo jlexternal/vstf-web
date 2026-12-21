@@ -20,14 +20,15 @@ export class Vstf {
    *   mode: "auto", "article" or "transcript"}
    * @returns {mode, blocks}. Every block has a `kind`:
    *   "p", "li", "quote": marker, sentences
+   *   "ref", an entry of a reference list: marker, text
    *   "h": level, text
    *   "img": src, alt, caption
    *   "table": header, rows, align, caption
    *   and, in the turns of a transcript, also turn, speaker and time.
    *   `sentences` is a list of sentences, a sentence a list of lines, a line
    *   {level, runs}, and a run [its text, ...its cues]. A line with links also has
-   *   `hrefs`: the address of each run, or "". A heading with links also has `parts`,
-   *   a list of [text, address or ""], and a table `linked`, a list of
+   *   `hrefs`: the address of each run, or "". A heading or "ref" with links also has
+   *   `parts`, a list of [text, address or ""], and a table `linked`, a list of
    *   {row, column, parts} in which the header counts as a row.
    */
   read(request) {
@@ -57,6 +58,9 @@ export class Vstf {
       } else if (kind === "h") {
         const parts = block.links?.length ? { parts: links.cut(block.text, block.links)[0] } : {};
         yield { kind, level: block.level, text: block.text, ...parts, ...who };
+      } else if (kind === "ref") {
+        const parts = block.links?.length ? { parts: links.cut(block.text, block.links)[0] } : {};
+        yield { kind, marker: block.marker, text: block.text, ...parts };
       } else if (kind === "table") {
         const { header, rows } = block.table;
         const all = header.length ? [header, ...rows] : rows;

@@ -128,6 +128,13 @@ function blockEl(b) {
     return f;
   }
   if (b.kind === "table") return tableEl(b);
+  if (b.kind === "ref") {
+    const p = document.createElement("p");
+    p.className = "ref";
+    if (b.marker) p.append(b.marker + " ");
+    fillParts(p, b.parts ?? [[b.text, ""]]);
+    return p;
+  }
   const d = document.createElement("div");
   d.className = "block " + b.kind;
   if (b.kind === "li") {
@@ -194,7 +201,7 @@ export class Drawing {
   }
 }
 
-/** Running text only: no names, times, tables or captions. */
+/** Running text only: no names, times, tables, captions or references. */
 export function countWords(blocks) {
   const words = (t) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   let n = 0;

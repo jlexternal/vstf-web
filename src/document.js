@@ -15,7 +15,9 @@
 //     |---|-------|
 //     | 1 | 2     |
 //
-// Only the text of paragraphs, list items and quotations is cascaded. Links,
+// Only the text of paragraphs, list items and quotations is cascaded. The entries
+// of a reference list are no sentences, and stay whole: what stands under a heading
+// like "References", up to the next heading of that level. Links,
 // [label](address), are set aside first and put back at the end (see links.js).
 // Other formatting inside the text, such as emphasis, is not kept.
 //
@@ -28,6 +30,11 @@ import { Tables } from "./table.js";
 import { Transcripts } from "./transcript.js";
 
 export const CASCADED = new Set(["p", "li", "quote"]);
+// Headings of a reference list, without the number they may have.
+const REFERENCES = new Set([
+  "references", "references cited", "cited references", "reference list", "list of references",
+  "bibliography", "selected bibliography", "works cited", "literature cited",
+]);
 const MODES = ["auto", "article", "transcript"];
 
 export class Documents {
@@ -41,6 +48,7 @@ export class Documents {
     this.image = p(String.raw`^!\[([^\]]*)\]\(\s*(\S+?)(?:\s+"([^"]*)")?\s*\)$`);
     this.item = p(String.raw`^\s*([\-*•]|\d{1,3}[.)])\s+(.*)$`);
     this.quote = p(String.raw`^>\s?(.*)$`);
+    this.number = p(String.raw`^[0-9]{1,2}\.?\s+`);
     this.web = p(String.raw`^https?:\/\/`, { anyCase: true });
   }
 
@@ -54,8 +62,8 @@ export class Documents {
   }
 
   /**
-   * @returns blocks, each {kind, ...}: "p", "li" and "quote" have `text` (and "li"
-   *   its marker, "•" or "3."), "h" has `level` and `text`, "img" has `src` (empty
+   * @returns blocks, each {kind, ...}: "p", "li", "quote" and "ref" have `text` (and
+   *   "li" its marker, "•" or "3."), "h" has `level` and `text`, "img" has `src` (empty
    *   if it was not http(s)), `alt` and `caption`, "table" has `table`. In a
    *   transcript, each also has `turn` (from 1; 0 before the first), `speaker`,
    *   and `time` (when the turn starts, if the transcript says). With links in the
@@ -66,8 +74,20 @@ export class Documents {
     mode = this.chooseMode(text, mode);
     const source = this.links.takeOut(text);
     const blocks = mode === "article" ? this.blocks(source.text) : this.turns(source.text);
+    if (mode === "article") this.findReferences(blocks);
     if (source.links.length) this.putLinks(blocks, source);
     return blocks;
+  }
+
+  findReferences(blocks) {
+    let within = 0; // the level of the heading of the reference list
+    for (const block of blocks) {
+      if (block.kind === "h") {
+        const name = block.text.replace(this.number, "").replace(/:+$/, "").toLowerCase();
+        if (REFERENCES.has(name)) within = block.level;
+        else if (block.level <= within) within = 0;
+      } else if (within && (block.kind === "p" || block.kind === "li")) block.kind = "ref";
+    }
   }
 
   putLinks(blocks, source) {

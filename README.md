@@ -54,7 +54,7 @@ run. See `src/vstf.js` for the other kinds of block.
 
 `tests/texts` holds texts that are either written for this purpose or long in the
 public domain. `tests/key` holds what spaCy makes of them at every stage, and the
-finished pages of the Python version of vstf (commit 1a525a5).
+finished pages of the Python version of vstf (commit 6195aaf).
 
 To repeat the check, with [uv](https://docs.astral.sh/uv/) and Node 22 or later:
 

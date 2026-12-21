@@ -238,6 +238,14 @@
    "forced_starts": 3,
    "scores_sha256": "ca9972ccf60a60368ae14f549c945fee305e9e0ad48b4b7164573bf255de6c61"
   },
+  "references": {
+   "texts": 3,
+   "words": 45,
+   "sentences": 5,
+   "moves": 92,
+   "forced_starts": 0,
+   "scores_sha256": "527ae237064142d145fff5d5fa7c6f0ed9c1a569b7200180b69648f99f78097f"
+  },
   "tables": {
    "texts": 3,
    "words": 60,

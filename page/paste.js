@@ -9,6 +9,40 @@ const LINKS = "a[href^='http:' i],a[href^='https:' i],a[href^='mailto:' i]";
 const BLOCKS = new Set(["P", "DIV", "SECTION", "ARTICLE", "MAIN", "HEADER", "FOOTER", "ASIDE",
   "UL", "OL", "DL", "DT", "DD", "PRE", "TABLE", "THEAD", "TBODY", "TR", "TD", "TH", "HR", "FIGCAPTION"]);
 
+// Text for screen readers only, which a copy brings along: "Reference Kenney" in
+// "(Kenney, 2011)". The page shows it nowhere, or on a single pixel. A formula may
+// have no other text than this, and keeps it.
+const UNSEEN = /^(sr-only|visually-?hidden|show-for-sr|screen-reader-(text|only))$/i;
+function unseen(el) {
+  if (el.querySelector("math")) return false;
+  if ([...el.classList].some((c) => UNSEEN.test(c))) return true;
+  const { display, position, clip, clipPath, width, height, left } = el.style ?? {};
+  if (display === "none") return true;
+  if (position !== "absolute" && position !== "fixed") return false;
+  const sides = (clip || "").match(/-?[\d.]+/g) ?? [];
+  return (sides.length === 4 && new Set(sides.map(Number)).size === 1)
+    || /^inset\((50|100)%/.test(clipPath || "")
+    || (/^[01]px$/.test(width) && /^[01]px$/.test(height))
+    || parseFloat(left) <= -999;
+}
+
+// Quotations that a page marks by a name of its own instead of <blockquote>.
+const QUOTED = /^(disp|display|block)[-_]?quote$/i;
+const isQuote = (el) => el.tagName === "BLOCKQUOTE"
+  || (BLOCKS.has(el.tagName) && [...el.classList].some((c) => QUOTED.test(c)));
+
+// Is there a gap on the page between this link and the text in front of it that
+// the copy doesn't have? Pages set buttons and lists of links apart by style alone:
+// "evolutionary economics" + "Silicon Valley", "PAJ Publications." + "Google Scholar".
+function gapBefore(a, text, last) {
+  const label = a.textContent.trim();
+  if (!text || /\s$/.test(text) || /^\s/.test(a.textContent)) return false;
+  if (last && last.href !== a.getAttribute("href")
+    && /[\p{L}\p{N}]$/u.test(last.label) && /^[\p{L}\p{N}]/u.test(label)) return true;
+  const before = last ? last.label : text;
+  return /^\p{Lu}\p{Ll}/u.test(label) && (/[.!?)\d]$/.test(before) || /\/\S*$/.test(before));
+}
+
 function imageSrc(img) {
   let src = img.getAttribute("src") || "";
   if (!/^(https?:)?\/\//i.test(src)) src = img.getAttribute("data-src") || src;
@@ -111,11 +145,14 @@ function tableLines(table) {
 /** The Markdown of a pasted page, or null if it has no structure to keep. */
 export function htmlToDoc(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
+  const hidden = [...doc.body.querySelectorAll("*")].filter(unseen);
+  for (const el of hidden) el.remove();
   const powers = [...doc.body.querySelectorAll("sup")].some(raised);
-  if (!powers && !doc.body.querySelector(STRUCTURE + "," + LINKS)) return null;
+  if (!hidden.length && !powers && !doc.body.querySelector(STRUCTURE + "," + LINKS)) return null;
   const out = [];
   let buf = "";
   let link = null; // the one being read: its address, and where it starts in buf
+  let last = null; // the one before: its address and words, and where it ends in buf
   const tidy = (t) => t.replace(/\s+/g, " ").trim();
   const closeLink = () => {
     const before = buf.slice(0, link.from);
@@ -143,10 +180,12 @@ export function htmlToDoc(html) {
       return;
     }
     if (tag === "A" && !link) {
+      if (gapBefore(node, buf, last?.end === buf.length ? last : null)) buf += " ";
       link = { href: address(node), from: buf.length };
       children(ctx);
       closeLink();
       link = null;
+      last = { href: node.getAttribute("href"), label: node.textContent.trim(), end: buf.length };
       return;
     }
     if (tag === "TABLE") {
@@ -169,7 +208,7 @@ export function htmlToDoc(html) {
       const list = node.parentElement;
       const n = list?.tagName === "OL" ? [...list.children].indexOf(node) + Number(list.getAttribute("start") || 1) : 0;
       inner = { kind: "li", marker: n ? n + "." : "-" };
-    } else if (tag === "BLOCKQUOTE") inner = { kind: "quote" };
+    } else if (isQuote(node)) inner = { kind: "quote" };
     else if (!BLOCKS.has(tag) && tag !== "FIGURE") { children(ctx); return; }
     flush(ctx);
     children(inner);

@@ -19,6 +19,7 @@ function blockText(b, indent) {
   if (b.kind === "h") return `${"#".repeat(b.level)} ${b.text}`;
   if (b.kind === "img") return `[image: ${b.caption || b.alt || b.src || "image"}]`;
   if (b.kind === "table") return tableText(b);
+  if (b.kind === "ref") return `${b.marker} ${b.text}`.trim();
   if (b.kind === "li") {
     return linesText(b.sentences, indent, " ".repeat(b.marker.length + 1), `${b.marker} `);
   }

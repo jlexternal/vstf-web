@@ -90,6 +90,7 @@ select { font: inherit; color: var(--fg); background: var(--field);
                        vertical-align: top; max-width: 24em; }
 .table th { font-weight: 600; border-bottom-color: var(--muted); }
 figcaption { font: 14px/1.4 -apple-system, system-ui, sans-serif; color: var(--muted); margin-top: .5em; }
+.ref { font-size: .8em; line-height: 1.45; padding-left: 1.5em; text-indent: -1.5em; margin: 0 0 .8em; overflow-wrap: anywhere; }
 .missing { color: var(--muted); font-style: italic; }
 .sentence { margin-bottom: .85em; }
 .line { padding-left: calc(var(--level) * var(--step)); text-indent: 0; }
