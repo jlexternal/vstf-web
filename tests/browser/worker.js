@@ -34,7 +34,7 @@ self.onmessage = async ({ data: kind }) => {
     if (PROSE.includes(name)) prose.push(...units.map((u) => u.text));
     for (const u of units) {
       const doc = nlp.read(u.text);
-      for (const i of u.starts ?? []) doc.starts[i] = 1;
+      for (const i of u.starts ?? []) doc.starts[Math.abs(i)] = Math.sign(i);
       const got = nlp.parse(doc);
       result.words += u.words.length;
       const same = ["words", "tags", "pos", "heads", "deps", "sents"].every(

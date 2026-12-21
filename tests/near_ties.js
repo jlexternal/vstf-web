@@ -15,7 +15,7 @@ const lines = readFileSync(new URL("../build/differences.f16.jsonl", import.meta
 
 function decisions(nlp, u) {
   const doc = nlp.read(u.text);
-  for (const i of u.starts) doc.starts[i] = 1;
+  for (const i of u.starts) doc.starts[Math.abs(i)] = Math.sign(i);
   const vectors = nlp.network.vectors(nlp.rows(doc));
   const scores = nlp.network.tagScores(vectors);
   const moves = [];

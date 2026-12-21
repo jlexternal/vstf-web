@@ -20,7 +20,7 @@ function compare(title, units) {
   const start = performance.now();
   for (const u of units) {
     const doc = nlp.read(u.text);
-    for (const i of u.starts ?? []) doc.starts[i] = 1;
+    for (const i of u.starts ?? []) doc.starts[Math.abs(i)] = Math.sign(i);
     const got = nlp.parse(doc);
     n.texts++;
     n.words += u.words.length;

@@ -37,6 +37,7 @@ export class Words {
         isRight: RIGHT.has(text),
         isQuote: QUOTES.has(text),
         capital: c.isUpper(String.fromCodePoint(text.codePointAt(0))),
+        small: c.in("lowercase", text.codePointAt(0)),
         endsInWord: alnum.at(-1), // its last character is a letter or a digit
         startsInWord: alnum[0],
         isEnding: /^['’]./su.test(text) && alnum.slice(1).every(Boolean), // "'s"
@@ -56,6 +57,7 @@ export class Token {
     this.space = space; // is it followed by a space?
     Object.assign(this, word);
     this.marker = null; // the list marker in front of it
+    this.unit = null; // the first word of the stretch it may not be parted from
   }
 
   /** The words that depend on this one, as spaCy lists them: only those between

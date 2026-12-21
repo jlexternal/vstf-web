@@ -116,6 +116,7 @@
    "sentences": 15,
    "moves": 972,
    "forced_starts": 0,
+   "forbidden_starts": 353,
    "scores_sha256": "b699cb2c32066268f23760c86d4132bfcf3489d053bbaf4c82f75325a30f114c"
   },
   "dialogue": {
@@ -124,6 +125,7 @@
    "sentences": 34,
    "moves": 837,
    "forced_starts": 0,
+   "forbidden_starts": 225,
    "scores_sha256": "5d35e56f1a45af09512020a0c793f7b1ecbd85c44c3636d0859b99216ea58da4"
   },
   "emoji": {
@@ -132,6 +134,7 @@
    "sentences": 10,
    "moves": 288,
    "forced_starts": 0,
+   "forbidden_starts": 30,
    "scores_sha256": "ba7ebe72a5ec3c111da4be2b5d71b2451d4638665e887e839a991fa8bd408470"
   },
   "grammar": {
@@ -140,6 +143,7 @@
    "sentences": 33,
    "moves": 723,
    "forced_starts": 0,
+   "forbidden_starts": 240,
    "scores_sha256": "3b1fe013244b35c717e914b21d34926a2a7fc496adda8706d0ae555d617a84f7"
   },
   "legal": {
@@ -148,6 +152,7 @@
    "sentences": 5,
    "moves": 572,
    "forced_starts": 0,
+   "forbidden_starts": 226,
    "scores_sha256": "3463236b3a7c0b82c71de71a74c2623e450a378e3380dd6d74d83c103b1be9af"
   },
   "long_lines": {
@@ -156,15 +161,17 @@
    "sentences": 10,
    "moves": 638,
    "forced_starts": 0,
+   "forbidden_starts": 229,
    "scores_sha256": "df8610b9a509704d5f365c5540c620796d4f782a831afe4bd7afb53b9b709c16"
   },
   "markers": {
    "texts": 12,
    "words": 339,
-   "sentences": 34,
-   "moves": 702,
+   "sentences": 33,
+   "moves": 701,
    "forced_starts": 17,
-   "scores_sha256": "029bc2028dbd169ec4db74f27be4a0a493a918bc376c18454f7d8223f4e3e6d9"
+   "forbidden_starts": 238,
+   "scores_sha256": "96434fb6fe4532a05f1b24cb143c63730bc6e6e4e9562c34691c8f3e7102f89a"
   },
   "names": {
    "texts": 8,
@@ -172,6 +179,7 @@
    "sentences": 8,
    "moves": 520,
    "forced_starts": 0,
+   "forbidden_starts": 119,
    "scores_sha256": "94d64383b3a5bda659d74dbf167d2fab7a8abc8c99e635947ecc16c7871d36aa"
   },
   "news": {
@@ -180,7 +188,17 @@
    "sentences": 22,
    "moves": 1166,
    "forced_starts": 0,
+   "forbidden_starts": 432,
    "scores_sha256": "7b79be0b3cd944f6b047b0efe78cccaf11db749ebe096095e38d6c6c821b857a"
+  },
+  "parallel": {
+   "texts": 11,
+   "words": 600,
+   "sentences": 26,
+   "moves": 1245,
+   "forced_starts": 0,
+   "forbidden_starts": 412,
+   "scores_sha256": "64f454d3d69f75481279ce134544285ea93224245f708c29ee8317d2fa18f372"
   },
   "public_domain": {
    "texts": 10,
@@ -188,6 +206,7 @@
    "sentences": 16,
    "moves": 1214,
    "forced_starts": 0,
+   "forbidden_starts": 469,
    "scores_sha256": "655f71c14e526efc097623d6e451a43ce8fa6449c532310c50d0708789308670"
   },
   "punctuation": {
@@ -196,6 +215,7 @@
    "sentences": 24,
    "moves": 867,
    "forced_starts": 0,
+   "forbidden_starts": 103,
    "scores_sha256": "266327e2a4faaccbfb220a47c91c4d300438ac3213b785eb4f09684d4798dda3"
   },
   "superscripts": {
@@ -204,6 +224,7 @@
    "sentences": 8,
    "moves": 348,
    "forced_starts": 0,
+   "forbidden_starts": 93,
    "scores_sha256": "ab8a92e5c0ae89ac611ff2103d05b9e0bb7696bceb80d7ed6591bfd4807c5533"
   },
   "symbols": {
@@ -212,6 +233,7 @@
    "sentences": 8,
    "moves": 431,
    "forced_starts": 0,
+   "forbidden_starts": 120,
    "scores_sha256": "b86471c4a05d99cc65556a7bfac1971afee58b345bc19c7d137e1827c1d90348"
   },
   "web": {
@@ -220,6 +242,7 @@
    "sentences": 12,
    "moves": 277,
    "forced_starts": 0,
+   "forbidden_starts": 50,
    "scores_sha256": "f0010ba714fcaeadbe3a5a5e6522a2e8065d2b780e17463a1c576015987a4a46"
   },
   "documents": {
@@ -228,6 +251,7 @@
    "sentences": 22,
    "moves": 445,
    "forced_starts": 0,
+   "forbidden_starts": 131,
    "scores_sha256": "cae9aaf8e5ba2235129ff7824bce8d91487fadb36e3777c3e0868a47cd12ba90"
   },
   "lists": {
@@ -236,6 +260,7 @@
    "sentences": 17,
    "moves": 469,
    "forced_starts": 3,
+   "forbidden_starts": 169,
    "scores_sha256": "ca9972ccf60a60368ae14f549c945fee305e9e0ad48b4b7164573bf255de6c61"
   },
   "references": {
@@ -244,6 +269,7 @@
    "sentences": 5,
    "moves": 92,
    "forced_starts": 0,
+   "forbidden_starts": 32,
    "scores_sha256": "527ae237064142d145fff5d5fa7c6f0ed9c1a569b7200180b69648f99f78097f"
   },
   "tables": {
@@ -252,6 +278,7 @@
    "sentences": 3,
    "moves": 120,
    "forced_starts": 0,
+   "forbidden_starts": 48,
    "scores_sha256": "fd1012870b5c2143fa0ef7fe284ab537119ce9f78eb34e686577dcc93bab105a"
   },
   "transcripts": {
@@ -260,6 +287,7 @@
    "sentences": 102,
    "moves": 1645,
    "forced_starts": 0,
+   "forbidden_starts": 515,
    "scores_sha256": "adb3f55c95d836e2fcfa1d649c21e1b00e1950046656ef1d6a889f8f15d481b5"
   },
   "raw": {
@@ -268,6 +296,7 @@
    "sentences": 1616,
    "moves": 48556,
    "forced_starts": 0,
+   "forbidden_starts": 0,
    "scores_sha256": "a91c5621cb371c0caa6ad5fbea9f4f7370613b344e1e805e0a4716a082c4b979"
   },
   "forced": {
@@ -276,6 +305,7 @@
    "sentences": 509,
    "moves": 3507,
    "forced_starts": 317,
+   "forbidden_starts": 0,
    "scores_sha256": "03bdbdb58f7da4180488bd0cf5d7b401e85f20b5e8a5eb0df826c4f844d4d5eb"
   }
  }

@@ -16,6 +16,12 @@
 //    boats ...").
 // 4. Cut lines that are still too long between two phrases. What completes a word
 //    on the first line goes under it; anything else stays level.
+// 5. Line up what the words themselves show to be parallel, also where the parser
+//    hung it elsewhere: "of wind ..., and of rain", "not as a loss but as a gain",
+//    the items of a list.
+//
+// Citations, short quotations and words like "rather than" are never divided (see
+// units.js).
 //
 // List markers inside a sentence ("a)", "(ii)") are taken out before it is parsed
 // and put back in front of their item (see markers.js). Items that follow a colon
@@ -25,6 +31,7 @@ import { size } from "./characters.js";
 import { AROUND, KINDS, mark } from "./cues.js";
 import { Markers } from "./markers.js";
 import { Words, link } from "./tokens.js";
+import { CLOSING, Units, closing } from "./units.js";
 
 const set = (words) => new Set(words.split(/\s+/));
 
@@ -48,6 +55,11 @@ const COMPLETING = set("dobj attr oprd acomp npadvmod advmod prep dative appos")
 const VERBAL = set("VERB AUX");
 const NOMINAL = set("NOUN PROPN PRON");
 const ARTICLES = set("the a an");
+const DETERMINERS = set("the a an his her its their");
+const LIST_ITEMS = set("conj appos dep npadvmod dobj attr nsubj ROOT");
+const OBJECTS = set("dobj attr oprd");
+const FINITE = set("VBZ VBD VBP");
+const LINKING = set("TO IN WRB WP"); // tags
 const OPENERS = set("det poss nummod amod");
 // Verbs whose neighbour clause is what was said or thought, not an equal one: "The
 // plan failed, he said."
@@ -65,6 +77,7 @@ const IRREGULAR = set(
 const ENDINGS = [["s", ""], ["ies", "y"], ["es", "e"], ["es", ""], ["ed", "e"], ["ed", ""], ["ing", "e"], ["ing", ""]];
 // Verbs that spaCy takes as they stand, so that "found" is not a form of "find".
 const UNINFLECTED = set("JJ VB VBP");
+const PAUSES = new Set([":", ";", "–", "—", "--"]);
 const JOINERS = set("and or but nor yet both either neither");
 const HYPHENS = new Set(["-", "\u2010", "\u2011"]);
 // Beginnings that are no word of their own: "re–extending" is one word, even with
@@ -96,6 +109,7 @@ export class Cascade {
     this.characters = pipeline.characters;
     this.markers = new Markers(this.characters);
     this.words = new Words(this.characters);
+    this.units = new Units(this.characters, this.words);
   }
 
   /**
@@ -104,10 +118,11 @@ export class Cascade {
    *   text, ...its cues]
    */
   read(text, width = MAX_LINE_CHARS) {
-    const { doc, markers, listed } = this.prepare(text);
+    const { doc, markers, listed, whole } = this.prepare(text);
     const linked = link(this.pipeline.parse(doc), this.words);
     const cues = mark(linked, this.characters);
     for (const [i, marker] of markers) linked.tokens[i].marker = marker;
+    for (const [i, first] of whole) linked.tokens[i].unit = first;
     const out = [];
     for (const sentence of linked.sentences) {
       const { start, end } = sentence;
@@ -132,7 +147,7 @@ export class Cascade {
    *
    * `markers` holds each marker by the word it stands before. `listed` holds the
    * first word of each item of a list that follows a colon, and whether the item
-   * carries on the sentence before it. */
+   * carries on the sentence before it. `whole` is explained in units.js. */
   prepare(text) {
     const [clean, found] = this.markers.takeOut(this.characters.split(text).join(" "));
     const doc = this.pipeline.read(clean);
@@ -159,7 +174,8 @@ export class Cascade {
         afterColon.add(marker.run);
       }
     }
-    return { doc, markers, listed };
+    this.units.forbidStarts(doc);
+    return { doc, markers, listed, whole: this.units.whole(doc) };
   }
 
   sentence(doc, sentence, cues, width) {
@@ -167,9 +183,10 @@ export class Cascade {
     segs = fixPunctuation(segs);
     segs = moveJoiners(segs);
     segs = mergeLoneWords(segs);
+    moveStarts(segs);
     alignItems(segs);
     segs = segs.flatMap((seg) => this.cutLong(seg, width));
-    const levels = findLevels(segs, sentence.root);
+    const levels = lineUp(segs, sentence);
     return segs.map((seg, k) => ({ level: levels[k], runs: findRuns(seg.toks, cues) }));
   }
 
@@ -191,13 +208,14 @@ export class Cascade {
     for (let k = 1; k < toks.length; k++) {
       const next = toks[k];
       if (next.isPunct && !isOpening(next)) continue;
-      if (insideWord(next)) continue;
+      if (insideWord(next) || next.unit !== null || isOpening(toks[k - 1])) continue;
       const first = toks.slice(0, k);
       if (before[k] < 2 || words - before[k] < 2 || isJoiner(lastWord(first))) continue;
       const distance = Math.abs(this.length(first) - total / 2);
       if (
         (rough === null || distance < rough.distance) &&
-        toks.some((t, i) => i >= k && SECONDARY.has(t.dep) && t.leftEdge === next.i)
+        (toks[k - 1].text === "," ||
+          toks.some((t, i) => i >= k && SECONDARY.has(t.dep) && t.leftEdge === next.i))
       ) {
         rough = { distance, k };
       }
@@ -206,7 +224,8 @@ export class Cascade {
       if (names.some(([from, to]) => from <= next.i && next.i <= to)) continue;
       if (tops.some((t) => cutsPhrase(t, next, (w) => at.get(w) < k))) continue;
       const afterComma = [",", ";", ":", "—", "–"].includes(toks[k - 1].text);
-      const opener = phraseAt(next, at, k);
+      const lead = toks.find((t, i) => i >= k && !isOpening(t)) ?? next;
+      const opener = phraseAt(lead, at, k);
       const followsSubject = tops.some((t) => SUBJECTS.has(t.dep));
       if (!(afterComma || opener || followsSubject || isJoiner(next))) continue;
       let score = distance * (afterComma ? 0.5 : 1);
@@ -315,8 +334,17 @@ function isName(t) {
 function opensPhrase(t) {
   if (t.dep === "prep" && (isPair(t) || inName(t))) return false;
   if (INDENTING.has(t.dep)) return t.phraseSize >= MIN_PHRASE_WORDS;
+  if (PARALLEL.has(t.dep) && beforeNoun(t)) return false;
   if (PARALLEL.has(t.dep)) return VERBAL.has(t.pos) || t.phraseSize >= MIN_CONJ_WORDS;
   return false;
+}
+
+/** One of several adjectives with their noun still to come: "wet" in "of cold, wet,
+ * and windy days". */
+function beforeNoun(t) {
+  let first = t;
+  while (first.dep === "conj" && first.head !== first) first = first.head;
+  return first.dep === "amod" && first.head.i > t.i;
 }
 
 /** A line as stretches of words that carry the same cues. */
@@ -377,6 +405,11 @@ function breakUp(doc, { start, end, root }) {
     }
     if (t.dep === "punct" || !opensPhrase(t)) continue;
     let left = t.leftEdge;
+    if (t.dep === "pcomp" && t.tag === "VBG" && left === t.head.i + 1) {
+      // "in mending the roof": a preposition stays with its phrase.
+      addBreak(t.rightEdge + 1, null);
+      continue;
+    }
     if (PARALLEL.has(t.dep)) {
       // spaCy hangs "and" on the first conjunct; start the line with it.
       let j = left - 1;
@@ -392,6 +425,8 @@ function breakUp(doc, { start, end, root }) {
     const last = nameEnd(t);
     for (let i = t.i; i <= last; i++) breaks.delete(i);
   }
+
+  for (const t of sent) if (t.text === ":" && hasItems(t, end)) addBreak(t.i + 1, null);
 
   const orBreak = (i) => breaks.has(i) || breaks.set(i, null);
   for (const t of sent) {
@@ -421,10 +456,34 @@ function breakUp(doc, { start, end, root }) {
     if (!inPart(opener) && !doc.slice(start, first).some(inPart)) addBreak(first, opener);
   }
 
+  for (const i of [...breaks.keys()].sort((a, b) => a - b)) {
+    const first = doc[i].unit;
+    if (i === start || first === null) continue;
+    const opener = breaks.get(i);
+    breaks.delete(i);
+    if (!CLOSING.has(doc[first].text)) {
+      if (first > start && opener !== null) orBreak(first); // "rather" + "than in the field"
+    } else if (i === first + 1) {
+      addBreak(first, opener); // the bracket or quote goes with the phrase
+    } else if (doc[i].isPunct && !isOpening(doc[i])) {
+      let after = i;
+      while (after < end && doc[after].unit === first) after++;
+      addBreak(after, null);
+    }
+  }
+
   const cuts = [...breaks.keys()].sort((a, b) => a - b);
   return cuts
     .map((a, k) => segment(doc.slice(a, cuts[k + 1] ?? end), breaks.get(a)))
     .filter((seg) => seg.toks.length);
+}
+
+/** Do items with semicolons between them follow this colon? */
+function hasItems({ doc, i }, end) {
+  for (let k = i + 1; k < end; k++) {
+    if (doc[k].text === ":" || doc[k].text === ";") return doc[k].text === ";";
+  }
+  return false;
 }
 
 /** Brackets and opening quotes; a straight quote opens when it is attached to the
@@ -468,6 +527,22 @@ function moveJoiners(segs) {
     }
   }
   return segs.filter((seg) => seg.toks.length);
+}
+
+/** A word or two after a colon, semicolon or dash, set off by a comma, open what
+ * follows: "in three steps:" + "first, warming the milk". */
+function moveStarts(segs) {
+  for (let s = 0; s + 1 < segs.length; s++) {
+    const { toks } = segs[s];
+    const after = segs[s + 1].toks;
+    if (toks.at(-1).text !== "," || after[0].marker) continue;
+    let at = toks.length - 2;
+    while (at > 0 && !PAUSES.has(toks[at].text)) at--;
+    if (at < 1 || wordCount(toks.slice(0, at)) < 2) continue;
+    const count = wordCount(toks.slice(at));
+    if (count < 1 || count > 2 || toks.slice(at + 1).some((t) => t.marker)) continue;
+    after.unshift(...toks.splice(at + 1));
+  }
 }
 
 /** The list marker this line starts with, also after "and". */
@@ -531,7 +606,13 @@ function mergeOnce(segs) {
     const seg = segs[i];
     const next = segs[i + 1];
     // An item keeps its own line, however short.
-    if (opensItem(seg) || (next && opensItem(next)) || wordCount(seg.toks) !== 1) {
+    const item = opensItem(seg) || (next && opensItem(next));
+    if (!item && next && isPairWord(seg)) {
+      out.push(segment([...seg.toks, ...next.toks]));
+      i++;
+      continue;
+    }
+    if (item || wordCount(seg.toks) !== 1) {
       out.push(seg);
       continue;
     }
@@ -574,6 +655,15 @@ function mergeOnce(segs) {
   return out;
 }
 
+/** Only "rather than" or the like: it goes with what follows it. */
+function isPairWord({ toks: [first, ...rest] }) {
+  return (
+    rest.length > 0 &&
+    rest.every((t) => t.unit === first.i) &&
+    ["rather", "as", "but", "not"].includes(first.lower)
+  );
+}
+
 function findLevels(segs, root) {
   const lineOf = new Map();
   segs.forEach((seg, k) => seg.toks.forEach((t) => lineOf.set(t, k)));
@@ -589,19 +679,202 @@ function findLevels(segs, root) {
   const find = (seg, k) => {
     if (seg.under) return level(lineOf.get(seg.under)) + 1;
     if (seg.beside) return level(lineOf.get(seg.beside));
-    const word = owner(seg);
+    let word = owner(seg);
+    // It starts with "rather" of "rather than in fact".
+    while (word.head !== word && lineOf.get(word.head) === k) word = word.head;
     const headLine = lineOf.get(word.head);
     if (word === root || headLine === undefined || headLine === k) return 0;
     // Also when the line resumes its phrase after an interruption: "because Maria
     // (who had read it)" + "found 14 errors".
     const deeper =
-      INDENTING.has(word.dep) &&
-      opensPhrase(word) &&
-      !isEqual(word) &&
-      !repeats(segs[headLine].toks, seg.toks);
+      (INDENTING.has(word.dep) &&
+        opensPhrase(word) &&
+        !isEqual(word) &&
+        !isClosedOff(word) &&
+        !repeats(segs[headLine].toks, seg.toks)) ||
+      isLateObject(word, seg, headLine, k);
     return level(headLine) + (deeper ? 1 : 0);
   };
   return segs.map((_, k) => level(k));
+}
+
+/** A clause that a colon or semicolon parts from its head after it: "I like it, but
+ * one thing is missing: the chart has no units". A comma is different: "The plan
+ * had failed, he told reporters". */
+function isClosedOff({ doc, dep, i, head }) {
+  if (dep !== "ccomp" || i > head.i) return false;
+  const last = doc[head.lefts.findLast((c) => c.dep === "ccomp").rightEdge];
+  return [last, doc[last.i + 1]].some((t) => t.text === ":" || t.text === ";");
+}
+
+/** An object on a line of its own, after an aside: "found" + "in the old mill" + "a
+ * kind of home". */
+function isLateObject(word, { toks }, headLine, k) {
+  return (
+    OBJECTS.has(word.dep) &&
+    headLine < k &&
+    !PAUSES.has(word.doc[toks[0].i - 1].text) &&
+    !toks.some((t) => VERBAL.has(t.pos) && !word.isAncestor(t))
+  );
+}
+
+/** The level of each line, after putting parallel lines level. */
+function lineUp(segs, { root, end }) {
+  let levels = findLevels(segs, root);
+  for (const find of [findListed, findTwin]) {
+    for (let k = 1; k < segs.length; k++) {
+      if (segs[k].under || segs[k].beside) continue;
+      const found = find(segs, levels, k, end);
+      if (!found) continue;
+      const [where, deeper] = found;
+      if (levels[k] === levels[where] + deeper) continue;
+      segs[k][deeper ? "under" : "beside"] = segs[where].toks[0];
+      levels = findLevels(segs, root);
+    }
+  }
+  return levels;
+}
+
+/** How a line starts: its joiner, whether "not" follows, and the next two words:
+ * "and not in which" gives "and", true, "in", "which". */
+function startWords({ toks }) {
+  let words = toks.filter((t) => !t.isPunct);
+  let joiner = "";
+  let negated = false;
+  const lead = words[0]?.lower;
+  if (
+    ["and", "or", "but", "nor"].includes(lead) ||
+    ((lead === "rather" || lead === "as") &&
+      words[Math.min(1, words.length - 1)].unit === words[0].i)
+  ) {
+    joiner = lead;
+    words = words.slice(1);
+    while (words.length && words[0].unit !== null) words = words.slice(1);
+  }
+  if (words[0]?.lower === "not") {
+    negated = true;
+    words = words.slice(1);
+    while (["only", "merely", "just", "simply"].includes(words[0]?.lower)) words = words.slice(1);
+  }
+  return { joiner, negated, first: words[0]?.lower ?? "", second: words[1]?.lower ?? "" };
+}
+
+/** The lines above line k that it could be level with, the nearest first: those with
+ * nothing further left in between. */
+function inView(levels, k) {
+  const out = [];
+  let low = Infinity;
+  for (let p = k - 1; p >= 0; p--) {
+    if (levels[p] > low) continue;
+    out.push(p);
+    low = levels[p];
+  }
+  return out;
+}
+
+/** The line that this one is parallel to, going by how both start: "and of rain" to
+ * "of wind", "but as a gain" to "not as a loss". */
+function findTwin(segs, levels, k) {
+  const { toks } = segs[k];
+  const { joiner, first, second } = startWords(segs[k]);
+  const word = toks.find((t) => t.lower === first);
+  if (!joiner || !word) return null;
+  const view = inView(levels, k);
+  const starts = new Map(view.map((p) => [p, startWords(segs[p])]));
+  if (joiner === "but") {
+    const nots = view.filter((p) => starts.get(p).negated);
+    const same = nots.find((p) => starts.get(p).first === first);
+    if (same !== undefined) return [same, 0];
+    if (nots.length && !owner(segs[k]).children.some((c) => SUBJECTS.has(c.dep))) {
+      return [nots[0], 0];
+    }
+  }
+  if (toks[1].isPunct) return null; // "and, by extension,"
+  if (joiner === "and" && !VERBAL.has(owner(segs[k]).pos)) {
+    for (const p of view) {
+      if (starts.get(p).first === "between") return [p, 0]; // "between the old" + "and the new"
+      if (segs[p].toks.some((t) => t.lower === "and")) break;
+    }
+  }
+  if (word.tag === "VB" && FINITE.has(word.head.tag)) {
+    // "to take the risk," + "and follow it": not level with a finite verb.
+    const to = view.find((p) => starts.get(p).first === "to");
+    return to === undefined ? null : [to, 0];
+  }
+  if (word.pos !== "ADP" && word.pos !== "SCONJ" && !LINKING.has(word.tag)) return null;
+  let same = view.filter((p) => starts.get(p).first === first);
+  if (["which", "whom", "whose", "what", "how"].includes(second)) {
+    const closer = same.filter((p) => starts.get(p).second === second);
+    if (closer.length) same = closer;
+  }
+  if (!same.length || same.some((p) => levels[p] === levels[k])) return null;
+  // A comma before "and" reaches back further: "of songs about ships of war, and of
+  // rain".
+  return [segs[k - 1].toks.at(-1).isPunct ? same.at(-1) : same[0], 0];
+}
+
+/** Does a bracket open in the middle of this line, and not close? */
+function leavesOpen({ toks }) {
+  const at = toks.findLastIndex((t) => t.text === "(" || t.text === "[");
+  return at > 0 && !toks.slice(at).some((t) => t.text === ")" || t.text === "]");
+}
+
+/** Could this line be an item of a list of things? */
+function isItem(seg) {
+  const { pos, dep } = owner(seg);
+  const opening = seg.toks[0].text;
+  const thing = pos === "NOUN" || pos === "PROPN" || opening === "‘" || opening === "“";
+  return thing && LIST_ITEMS.has(dep);
+}
+
+/** The list this line is in: the first item, or the line that announces it.
+ *
+ * Items after a colon that have semicolons between them go under the line with the
+ * colon. Others, each ending in a comma, stay level with the first. */
+function findListed(segs, levels, k, end) {
+  if (!isItem(segs[k])) return null;
+  const last = (p) => segs[p].toks.at(-1);
+  if (last(k - 1).text === ":" || last(k - 1).text === ";") {
+    for (let p = k - 1; p >= 0; p--) {
+      if (last(p).text === ":") return hasItems(last(p), end) ? [p, 1] : null;
+    }
+    return null;
+  }
+  // "the old mill," + "the bridge" + "of stone," + "the ferry"
+  const { joiner, first: word } = startWords(segs[k]);
+  const { tag } = segs[k].toks[0];
+  if (
+    DETERMINERS.has(word) &&
+    (tag === "DT" || tag === "PRP$" || joiner === "and" || joiner === "or")
+  ) {
+    const alike = [];
+    for (let p = 1; p < segs.length; p++) {
+      if (![",", "–", "—"].includes(last(p - 1).text)) continue;
+      if (startWords(segs[p]).first === word && isItem(segs[p])) alike.push(p);
+    }
+    if (alike.length >= 3) return alike.indexOf(k) > 0 ? [alike[0], 0] : null;
+  }
+  // A run of lines that each hold one item, with "and" before the last.
+  let from = k;
+  while (from > 0 && last(from - 1).text === ",") {
+    if (leavesOpen(segs[from - 1])) return null; // "bread (e.g.," + "a loaf of rye)"
+    from--;
+    if (!isItem(segs[from])) break;
+  }
+  // "It has rounded corners," + "low walls,"
+  if (from < k && VERBAL.has(owner(segs[from]).pos)) from++;
+  let to = k;
+  while (to + 1 < segs.length && last(to).text === "," && isItem(segs[to + 1])) to++;
+  const joins = (p) => startWords(segs[p]).joiner !== "";
+  let joined = false;
+  for (let p = from + 1; p <= to; p++) {
+    if (!joins(p)) continue;
+    if (p < k && !joiner) return null; // "by Ann Reed," + "and Tom Hale," + "the mayor"
+    joined = true;
+  }
+  const items = to - from + 1;
+  if (from === k || items < 3 || !(joined || items > 4)) return null;
+  return [from, 0];
 }
 
 /** Does this phrase stand beside its head rather than under it?
@@ -611,6 +884,10 @@ function findLevels(segs, root) {
  * level with each other. */
 function isEqual(t) {
   const { head } = t;
+  if (t.dep === "prep" && (head.lower === "from" || head.lower === "to")) {
+    // "from York to Leeds to Hull"
+    return head.dep === "prep" && ["to", "into", "through", "until"].includes(t.lower);
+  }
   const between = markBetween(t);
   if (t.dep === "ccomp" || t.dep === "parataxis") {
     const children = t.children;
@@ -663,8 +940,11 @@ function repeats(above, line) {
 function markBetween(t) {
   const { doc } = t;
   if (t.i < t.head.i) {
+    const near = (i) => doc[Math.min(i, doc.length - 1)];
     const edge = doc[t.rightEdge];
-    return (edge.isPunct ? edge : doc[Math.min(edge.i + 1, doc.length - 1)]).text;
+    const after = edge.isPunct ? edge : near(edge.i + 1);
+    const end = after.text === "(" ? closing(doc.map((w) => w.text), after.i) : null;
+    return (end === null ? after : near(end + 1)).text; // "... (often); it is"
   }
   return t.leftEdge > 0 ? doc[t.leftEdge - 1].text : "";
 }
@@ -688,9 +968,11 @@ function cutsPhrase(t, next, isBefore) {
 function phraseAt(t, at, k) {
   let top = t;
   while (top.head !== top && at.get(top.head) >= k) top = top.head;
+  const start = top.leftEdge;
+  const starts = start === t.i || (start === t.i - 1 && !(at.get(t.doc[start]) < k));
   const completes =
     at.get(top.head) < k &&
-    top.leftEdge === t.i &&
+    starts &&
     COMPLETING.has(top.dep) &&
     (top.phraseSize >= 2 || top.dep === "dobj" || top.dep === "attr");
   return completes ? top : null;

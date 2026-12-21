@@ -92,7 +92,8 @@ def vstf_units(nlp, path: Path):
     cascade, document = stages.reference_vstf()
     for block in document.parse(path.read_text()):
         doc = cascade._read(nlp, " ".join(block.text.split()))
-        yield doc.text, [t.i for t in doc if t.i and t.is_sent_start]
+        starts = [t for t in doc if t.i and t.is_sent_start is not None]
+        yield doc.text, [t.i if t.is_sent_start else -t.i for t in starts]
 
 
 def main() -> None:

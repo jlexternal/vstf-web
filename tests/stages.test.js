@@ -23,7 +23,7 @@ function close(got, want, what) {
 /** The text as spaCy split it. */
 function docOf(unit) {
   const doc = nlp.read(unit.text);
-  for (const i of unit.starts ?? []) doc.starts[i] = 1;
+  for (const i of unit.starts ?? []) doc.starts[Math.abs(i)] = Math.sign(i);
   return doc;
 }
 

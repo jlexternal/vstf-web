@@ -24,7 +24,8 @@ TEXTS = ROOT / "tests" / "texts"
 KEY = ROOT / "tests" / "key"
 SCORES = ROOT / "build" / "key"
 
-Unit = tuple[str, list[int]]  # a text, and the words that must start a sentence
+# A text, and the words that must start a sentence, or with a minus: must not.
+Unit = tuple[str, list[int]]
 
 
 def vstf_units(cascade, document, nlp, text: str, mode: str = "article") -> list[Unit]:
@@ -35,8 +36,8 @@ def vstf_units(cascade, document, nlp, text: str, mode: str = "article") -> list
         if block.kind not in document.CASCADED:
             continue
         doc = cascade._read(nlp, " ".join(block.text.split()))
-        starts = [t.i for t in doc if t.is_sent_start]
-        units.append((doc.text, [i for i in starts if i > 0]))
+        starts = [t.i if t.is_sent_start else -t.i for t in doc if t.is_sent_start is not None]
+        units.append((doc.text, [i for i in starts if i != 0]))
     return units
 
 
@@ -171,7 +172,8 @@ def main() -> None:
             "words": sum(len(r["words"]) for r in records),
             "sentences": sum(len(r["sents"]) for r in records),
             "moves": sum(len(r["moves"]) for r in records),
-            "forced_starts": sum(len(r.get("starts", [])) for r in records),
+            "forced_starts": sum(i > 0 for r in records for i in r.get("starts", [])),
+            "forbidden_starts": sum(i < 0 for r in records for i in r.get("starts", [])),
             "scores_sha256": hashlib.sha256(data).hexdigest(),
         }
         print(name, {k: v for k, v in manifest["sets"][name].items() if k[:6] != "scores"})

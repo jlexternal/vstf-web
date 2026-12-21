@@ -53,8 +53,8 @@ def page(text: str, width: int = 48, mode: str = "auto") -> dict:
 
 def make_doc(nlp: spacy.Language, text: str, starts: list[int]):
     doc = nlp.make_doc(text)
-    for i in starts:
-        doc[i].is_sent_start = True
+    for i in starts:  # -i: no sentence may start at word i
+        doc[abs(i)].is_sent_start = i > 0
     return doc
 
 

@@ -57,7 +57,7 @@ for (const name of Object.keys(json("key/manifest.json").sets)) {
   }
   for (const u of units) {
     const doc = nlp.read(u.text);
-    for (const i of u.starts ?? []) doc.starts[i] = 1;
+    for (const i of u.starts ?? []) doc.starts[Math.abs(i)] = Math.sign(i);
     const got = nlp.parse(doc);
     words += u.words.length;
     const same = ["words", "tags", "pos", "heads", "deps", "sents"].every(

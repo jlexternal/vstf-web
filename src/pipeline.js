@@ -20,8 +20,8 @@ export class Pipeline {
     this.moves = model.moves.map(splitMove);
   }
 
-  /** The words of a text, not parsed yet. Set `starts[i] = 1` to make word i the
-   * start of a sentence before parsing. */
+  /** The words of a text, not parsed yet. Before parsing, set `starts[i] = 1` to make
+   * word i the start of a sentence, or -1 if none may start there. */
   read(text) {
     const words = this.tokenizer.split(text);
     return {

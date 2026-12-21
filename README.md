@@ -54,7 +54,7 @@ run. See `src/vstf.js` for the other kinds of block.
 
 `tests/texts` holds texts that are either written for this purpose or long in the
 public domain. `tests/key` holds what spaCy makes of them at every stage, and the
-finished pages of the Python version of vstf (commit 6195aaf).
+finished pages of the Python version of vstf (commit 5c4e9e0).
 
 To repeat the check, with [uv](https://docs.astral.sh/uv/) and Node 22 or later:
 
@@ -88,7 +88,7 @@ Measured on an Apple M1 Max. Each text goes from plain text to parse.
 | | Full precision | Half precision |
 |---|---|---|
 | Model file (with gzip) | 6.9 MB (6.2 MB) | 3.6 MB (3.1 MB) |
-| Answer key: 393 texts, 27,845 words | no difference | 12 texts differ |
+| Answer key: 407 texts, 28,490 words | no difference | 12 texts differ |
 | Held-out: 14,405 texts, 490,073 words | no difference | 160 texts differ |
 
 The page uses the full-precision file, because it matches spaCy exactly.
@@ -101,8 +101,8 @@ Full precision is not bit for bit the same as spaCy: scores differ by up to
 0.000023, so a closer tie than any met so far could still come out differently.
 
 Finished pages, compared with the Python version at full precision: no difference
-in the 237 pages of the answer key, nor in 20,685 held-out texts with 404,072
-lines. About a quarter of those lines come from real files; the rest from random
+in the 243 pages of the answer key, nor in 26,085 held-out texts with 638,808
+lines. About a sixth of those lines come from real files; the rest from random
 documents and strings.
 
 The page draws the same as that of the Python version, in Chrome 158 and in Safari's
@@ -134,6 +134,7 @@ Safari in the iPhone simulator, which is as fast as the Mac. Both keep drawing a
 | `src/tokens.js` | the parse as linked words |
 | `src/cascade.js` | breaks, indents and cuts the lines |
 | `src/cues.js` | finds the words to colour |
+| `src/units.js` | finds what stays on one line, and where no sentence can start |
 | `src/markers.js` | takes out list markers such as "a)" before the parse |
 | `src/document.js`, `src/table.js` | headings, lists, quotes, images and tables |
 | `src/links.js` | takes out links before the parse, and puts them back on the lines |
