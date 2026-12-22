@@ -51,6 +51,9 @@ header { position: sticky; top: 0; z-index: 1; background: var(--bg);
          padding: .6rem 1.5rem; }
 #controls { display: flex; gap: .6rem 1.25rem; align-items: center; flex-wrap: wrap; width: 100%; }
 header h1 { font-size: 15px; font-weight: 600; margin: 0 auto 0 0; }
+#back { order: -1; width: 100%; color: var(--accent); text-decoration: none; font-size: 14px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#back:hover { text-decoration: underline; }
 label { color: var(--muted); display: flex; gap: .4rem; align-items: center; }
 input[type=range] { width: 6rem; accent-color: var(--accent); }
 output { color: var(--fg); min-width: 2.2em; font-variant-numeric: tabular-nums; }

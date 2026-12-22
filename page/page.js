@@ -273,8 +273,46 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !reader.hidden) show("editor");
 });
 
+// --- A text handed over by another page of this site ---
+// The blog's "Open this post in the full tool" link puts a post in localStorage, as
+// vstf.handoff = {text, title, back, at}, then comes here. It is read once, and not
+// kept as the text of this page: the text somebody was working on comes back on the
+// next visit.
+
+function takeHandoff() {
+  let handed;
+  try {
+    handed = JSON.parse(localStorage.getItem("vstf.handoff"));
+    localStorage.removeItem("vstf.handoff");
+  } catch {
+    return null;
+  }
+  if (!handed || typeof handed.text !== "string" || !handed.text.trim()) return null;
+  if (!(Date.now() - handed.at < 5 * 60 * 1000)) return null; // a stale one, left behind
+  try {
+    const back = new URL(handed.back, location.href);
+    handed.back = back.origin === location.origin ? back.href : null;
+  } catch {
+    handed.back = null;
+  }
+  return handed;
+}
+
+const handed = takeHandoff();
+if (handed) {
+  text.value = handed.text;
+  if (handed.back) {
+    const a = document.createElement("a");
+    a.id = "back";
+    a.href = handed.back;
+    a.textContent = "← Back to " + (handed.title ? "“" + handed.title + "”" : "the post");
+    document.querySelector("header h1").after(a);
+  }
+}
+
 $("toggle").disabled = false;
 setUpNotes(reader);
 setUpBook({ text, store, toDoc: htmlToDoc, run, edit: () => show("editor"),
   say: (message, error) => say(message, { error }) });
 startWorker();
+if (handed) run();

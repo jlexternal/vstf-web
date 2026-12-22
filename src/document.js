@@ -53,7 +53,7 @@ export class Documents {
     this.item = p(String.raw`^\s*([\-*•]|\d{1,3}[.)])\s+(.*)$`);
     this.quote = p(String.raw`^>\s?(.*)$`);
     this.number = p(String.raw`^[0-9]{1,2}\.?\s+`);
-    this.web = p(String.raw`^(?:https?:\/\/|book:)`, { anyCase: true });
+    this.web = p(String.raw`^(?:https?:\/\/|book:|data:image\/)`, { anyCase: true }); // data: for equations, see page.js
   }
 
   /** "article" or "transcript". */
