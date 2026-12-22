@@ -122,7 +122,7 @@ function blockEl(b) {
   if (b.kind === "img") {
     const f = document.createElement("figure");
     const ofBook = b.src.startsWith("book:");
-    if (ofBook || /^(?:https?:\/\/|data:image\/)/i.test(b.src)) {
+    if (ofBook || /^https?:\/\//i.test(b.src)) {
       const img = document.createElement("img");
       if (ofBook) bookImage(b.src).then((url) => (url ? (img.src = url) : img.replaceWith(missing(b.alt))));
       else img.src = b.src;
