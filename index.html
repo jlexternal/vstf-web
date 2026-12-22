@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Nothing but this site can be reached, except for the images of an article. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src http: https: data: blob:; base-uri 'none'; form-action 'none'">
-<title>Cascade</title>
+<title>vstf</title>
 <link rel="icon" href="data:,">
 <script src="page/theme.js"></script>
 <link rel="stylesheet" href="page/style.css">
@@ -13,11 +13,11 @@
 </head>
 <body>
 <header>
-  <h1>Cascade</h1>
+  <h1>vstf</h1>
   <button id="open-book" class="quiet" title="Read an EPUB book, chapter by chapter" disabled>Open book</button>
   <input id="book-file" type="file" accept=".epub,application/epub+zip" hidden>
   <button id="settings" class="quiet" aria-controls="controls">Settings</button>
-  <button id="toggle" disabled>Cascade</button>
+  <button id="toggle" disabled>Lay out</button>
   <div id="controls" hidden>
   <label title="A transcript shows who is speaking. Auto tells by the form of the text">Mode
     <select id="mode">
@@ -54,8 +54,8 @@
 <output id="clock" aria-live="off" hidden></output>
 <main>
   <section id="editor">
-    <textarea id="text" aria-label="Text to cascade" placeholder="Paste text, or a whole article from your browser's reader mode: images, captions, headings, lists, quotes and tables are kept. Blank lines separate paragraphs." autofocus></textarea>
-    <p class="hint keys">⌘/Ctrl + Enter to cascade. Esc to come back and edit.</p>
+    <textarea id="text" aria-label="Text to lay out" placeholder="Paste text, or a whole article from your browser's reader mode: images, captions, headings, lists, quotes and tables are kept. Blank lines separate paragraphs." autofocus></textarea>
+    <p class="hint keys">⌘/Ctrl + Enter to lay it out. Esc to come back and edit.</p>
   </section>
   <div id="gate-start" class="gate" hidden>
     <div><p><strong>Scroll down to start the timer</strong></p>

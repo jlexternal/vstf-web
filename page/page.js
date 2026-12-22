@@ -104,12 +104,12 @@ const receive = {
   error({ id, reason }) {
     if (id !== asked) return;
     waiting = false;
-    say("Could not cascade: " + reason, { error: true });
+    say("Could not lay out the text: " + reason, { error: true });
   },
 };
 
 function run() {
-  if (!text.value.trim()) { say("Nothing to cascade yet."); return; }
+  if (!text.value.trim()) { say("Nothing to lay out yet."); return; }
   if (!worker) startWorker();
   waiting = true;
   blocks = drawing = null;
@@ -126,7 +126,7 @@ function show(which) {
   const reading = which === "reader";
   reader.hidden = !reading;
   editor.hidden = $("about").hidden = reading;
-  $("toggle").textContent = reading ? "Edit" : "Cascade";
+  $("toggle").textContent = reading ? "Edit" : "Lay out";
   syncTimer();
   if (reading) window.scrollTo(0, 0);
   else {
